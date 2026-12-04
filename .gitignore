@@ -37,3 +37,4 @@ scripts/list_*.py
 scripts/test_*.py
 scripts/test_*.mjs
 scripts/update_vision_models.py
+/sketches/

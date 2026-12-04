@@ -1,314 +1,326 @@
-/* =====================================================================
-   VOICE ACTORS — NATIVE MOBILE & ANDROID APK ERGONOMICS (< 768px)
-   Flush native bottom tab bar, bottom-sheet modals, 44px+ hit targets
-   ===================================================================== */
+/* ==========================================================================
+   VOXFLOW // TE-01 FIELD CONSOLE — MOBILE HARDWARE ERGONOMICS
+   Responsive layout <= 900px: Sticky mechanical dock, >=44px hit targets,
+   16px form inputs, slide-up bottom sheets, 0px horizontal overflow.
+   ========================================================================== */
 
-@media (max-width: 767px) {
-  :root {
-    --header-h: 54px;
-    --dock-h: 62px;
+@media (max-width: 900px) {
+  .console-wrap {
+    padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Prevent Android/iOS input zoom on focus */
-  input,
+  .console-chassis {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  .screw {
+    display: none;
+  }
+
+  .te-header {
+    border-radius: 0;
+    padding: 8px 12px;
+    min-height: 50px;
+  }
+
+  .te-desktop-nav {
+    display: none;
+  }
+
+  .te-brand__badge {
+    width: 30px;
+    height: 30px;
+  }
+
+  .te-brand__serial {
+    display: none;
+  }
+
+  .te-oled-pill {
+    display: none;
+  }
+
+  .te-header-utils .te-key--icon {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .oled-deck {
+    margin: 10px 12px 0;
+    padding: 10px 12px;
+  }
+
+  .oled-strip {
+    flex-wrap: nowrap;
+  }
+
+  .oled-readout {
+    font-size: 12px;
+  }
+
+  .vx-palette-trigger {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .vx-main {
+    padding: 12px 12px 24px;
+  }
+
+  .studio-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .rack-module {
+    padding: 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .module-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .script-tools {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .script-tools .te-key {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  /* Prevent mobile Safari/Chrome input auto-zoom */
+  .te-textarea,
+  .te-input,
   textarea,
+  input[type="text"],
+  input[type="password"],
+  input[type="search"],
   select {
     font-size: 16px !important;
   }
 
-  /* ---------- 1. Compact Header ---------- */
-  .vx-header__bar {
-    padding-inline: 14px;
+  .te-textarea {
+    min-height: 190px;
+  }
+
+  .te-key,
+  .btn-secondary,
+  .icon-button,
+  .filter-pill,
+  .emotion-chip,
+  .favorite-chip {
+    min-height: 44px;
+  }
+
+  .te-engine-trigger {
+    min-height: 52px;
+  }
+
+  .voice-slot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .voice-slot__actions {
+    justify-content: flex-end;
+  }
+
+  .oled-player__controls {
     gap: 8px;
   }
 
-  .vx-brand__mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-  }
-
-  .vx-brand__name {
-    font-size: 0.94rem;
-  }
-
-  .vx-nav,
-  .vx-palette-trigger {
-    display: none !important;
-  }
-
-  .vx-actions {
-    gap: 6px;
-  }
-
-  .vx-iconbtn {
-    width: 38px;
-    height: 38px;
-  }
-
-  /* ---------- 2. Main Viewport Clearance ---------- */
-  .vx-main {
-    padding: calc(var(--header-h) + var(--sat) + 12px) 14px calc(var(--dock-h) + var(--sab) + 22px);
-  }
-
-  .vx-studio-title,
-  .vx-view-title {
-    font-size: 1.5rem;
-  }
-
-  .vx-studio-sub {
-    display: none;
-  }
-
-  .vx-studio-layout {
-    gap: 12px;
-  }
-
-  /* Reorder mobile studio: Console Voice/Engine header feel + Script + Speed + CTA */
-  .vx-script-card {
-    padding: 14px;
-    min-height: 210px;
-    border-radius: var(--radius-lg);
-  }
-
-  .vx-script-toolbar {
-    padding-bottom: 10px;
-    margin-bottom: 10px;
-  }
-
-  .vx-script-label {
-    display: none;
-  }
-
-  .vx-script-actions {
+  .oled-transport,
+  .oled-player__right {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    justify-content: space-between;
   }
 
-  .vx-tool-btn {
-    height: 38px;
-    padding: 0 6px;
-    justify-content: center;
-    font-size: 0.76rem;
+  .vx-telemetry-strip {
+    grid-template-columns: 1fr;
   }
 
-  .vx-kbd-chip {
-    display: none;
+  .vx-accordion-grid,
+  .drawer-voices-grid {
+    grid-template-columns: 1fr;
   }
 
-  .vx-textarea {
-    min-height: 132px;
-    max-height: 34dvh;
-    font-size: 16px !important;
-    line-height: 1.58;
+  .archive-item {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .vx-spec-pill {
-    display: none;
+  .archive-item-actions {
+    justify-content: flex-end;
   }
 
-  .vx-actor-card {
-    padding: 12px 14px;
-    border-radius: var(--radius-lg);
+  .vx-stt-inputs {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .vx-actor-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 1.15rem;
+  .vx-stt-dropzone {
+    min-width: 0;
+    width: 100%;
+    min-height: 54px;
   }
 
-  .vx-verified-icon {
-    display: none;
+  .vx-stt-dropzone:not(.has-file):not(.has-recording) {
+    border-color: var(--ui-border-strong);
   }
 
-  .vx-pill-action {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .vx-pill-action > span:not(.vx-play-icon) {
-    display: none;
-  }
-
-  .vx-speed-card {
-    padding: 12px 14px;
-    border-radius: var(--radius-lg);
-  }
-
-  .vx-speed-sub {
-    display: none;
-  }
-
-  .vx-cta-latency {
-    display: none;
-  }
-
-  /* Hide CTA only when mobile soft keyboard covers screen */
-  body.keyboard-open .vx-dock {
-    display: none !important;
-  }
-
-  /* ---------- 3. Flush Native Bottom Tab Bar ---------- */
+  /* Sticky Flush Bottom Mechanical Key Dock */
   .vx-dock {
     display: block;
     position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
-    inset-inline: 0;
-    z-index: 45;
-    background: var(--bg-glass);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    border-top: 1px solid var(--border-subtle);
-    padding-bottom: var(--sab);
+    z-index: 75;
+    background: var(--chassis);
+    border-top: 1.5px solid var(--border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  :root[data-theme="dark"] .vx-dock,
+  body.theme-dark .vx-dock {
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.65);
+  }
+
+  body.keyboard-open .vx-dock {
+    display: none;
   }
 
   .vx-dock__nav {
-    height: var(--dock-h);
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 4px 6px;
-    gap: 2px;
+    gap: 6px;
   }
 
-  .vx-dock__btn {
+  .vx-dock__btn,
+  .dock-tab-btn {
+    position: relative;
+    min-height: 48px;
+    height: 48px;
+    padding: 4px 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--key-face);
+    color: var(--ink-2);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-height: 48px;
-    border: none;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-muted);
-    position: relative;
-    transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    box-shadow: 0 3px 0 var(--key-side);
+    transition: transform 90ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
   }
 
-  .vx-dock__btn svg {
-    width: 20px;
-    height: 20px;
+  .vx-dock__btn:active,
+  .dock-tab-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--key-side);
+  }
+
+  .vx-dock__btn.active,
+  .vx-dock__btn[aria-current="page"],
+  .dock-tab-btn.active,
+  .dock-tab-btn[aria-current="page"] {
+    background: var(--oled);
+    color: var(--oled-ink);
+    border-color: var(--oled-edge);
+    box-shadow: 0 2px 0 var(--oled-edge);
+  }
+
+  .vx-dock__btn.active::before,
+  .vx-dock__btn[aria-current="page"]::before,
+  .dock-tab-btn.active::before,
+  .dock-tab-btn[aria-current="page"]::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent-signal);
+    box-shadow: 0 0 6px rgba(255, 77, 0, 0.85);
   }
 
   .vx-dock__label {
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    line-height: 1.1;
-  }
-
-  .vx-dock__btn[aria-current="page"] {
-    color: var(--accent-signal);
-    background: var(--accent-signal-soft);
-  }
-
-  .vx-dock__btn[aria-current="page"] .vx-dock__label {
+    font-family: var(--font-mono);
+    font-size: 9px;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
   }
 
-  /* ---------- 4. Transcribe, Models, Archive Mobile ---------- */
-  .vx-stt-console {
-    padding: 16px 14px;
-  }
-
-  .vx-mic-stage {
-    width: 132px;
-    height: 132px;
-  }
-
-  .vx-stt-timer {
-    font-size: 1.65rem;
-  }
-
-  .vx-stt-dropzone:not(.has-file) {
-    display: none;
-  }
-
-  .vx-telemetry-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .vx-stat-box {
-    padding: 10px 12px;
-  }
-
-  .vx-stat-val {
-    font-size: 1.35rem;
-  }
-
-  .vx-accordion-grid,
-  .drawer-voices-grid,
-  .vault-list {
-    grid-template-columns: 1fr;
-  }
-
-  .vx-qr-box {
-    display: none;
-  }
-
-  /* ---------- 5. Bottom-Sheet Modals ---------- */
+  /* Slide-up Bottom Sheets for Modals on Mobile */
   .vx-backdrop {
-    padding: 0;
     align-items: flex-end;
+    padding: 0;
   }
 
-  .vx-modal {
-    max-width: 100%;
-    max-height: 88dvh;
-    border-radius: 22px 22px 0 0;
-    padding-bottom: var(--sab);
-    animation: vx-sheet-up var(--dur-med) var(--ease-out);
-  }
-
+  .vx-modal,
   .vx-modal--wide {
-    height: 90dvh;
+    width: 100%;
+    max-width: 100%;
     max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: vx-sheet-up 180ms ease-out;
   }
 
   .vx-drag-pill {
     display: block;
-  }
-
-  .vx-modal__head {
-    padding: 12px 16px;
-  }
-
-  .vx-modal__body {
-    padding: 14px 16px;
-  }
-
-  .vx-modal__foot {
-    padding: 12px 16px;
-  }
-
-  .drawer-provider-tabs {
-    padding: 8px 14px;
-  }
-
-  .vx-drawer-controls {
-    padding: 10px 14px;
-  }
-
-  .drawer-voices-grid {
-    padding: 12px 14px;
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--ui-border-strong);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
   }
 
   @keyframes vx-sheet-up {
-    from { transform: translateY(32px); opacity: 0; }
+    from { transform: translateY(24px); opacity: 0.7; }
     to { transform: translateY(0); opacity: 1; }
   }
 
   .toast-deck {
-    bottom: calc(var(--dock-h) + var(--sab) + 14px);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    align-items: center;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .snap-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .vx-scan-modes {
+    grid-template-columns: 1fr;
+  }
+
+  .script-foot {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

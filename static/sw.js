@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voice-actors-v6';
+const CACHE_NAME = 'voice-actors-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         } catch (e) {
-          return cached;
+          return cached || Response.error();
         }
       })
     );
@@ -80,7 +80,15 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return networkResponse;
-      }).catch(() => caches.match(event.request).then((hit) => hit || (event.request.mode === 'navigate' ? caches.match('/offline.html') : undefined)))
+      }).catch(async () => {
+        const hit = await caches.match(event.request);
+        if (hit) return hit;
+        if (event.request.mode === 'navigate') {
+          const offline = await caches.match('/offline.html');
+          if (offline) return offline;
+        }
+        return Response.error();
+      })
     );
     return;
   }
@@ -95,7 +103,7 @@ self.addEventListener('fetch', (event) => {
           });
         }
         return networkResponse;
-      }).catch(() => cachedResponse);
+      }).catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

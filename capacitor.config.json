@@ -15,14 +15,14 @@
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": false,
-      "backgroundColor": "#F3F1EC",
+      "backgroundColor": "#E6E7E9",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "LIGHT",
-      "backgroundColor": "#F3F1EC"
+      "backgroundColor": "#E6E7E9"
     },
     "Keyboard": {
       "resize": "body",

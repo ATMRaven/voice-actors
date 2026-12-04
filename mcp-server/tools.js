@@ -11,7 +11,7 @@ const DEFAULT_API_KEY = process.env.VOXFLOW_API_KEY || '';
 const TOOL_DEFINITIONS = [
   {
     name: 'tts_generate_speech',
-    description: 'Synthesizes neural text-to-speech using Mistral Voxtral (30 emotional voices, e.g. en_paul_happy, gb_jane_sarcasm), Deepgram Flux (36 voices), or Fish Audio S2.1, saving high-fidelity MP3/WAV directly to a local file.',
+    description: 'Synthesizes neural text-to-speech using HeyGen Voice Turbo (24 voices, free), Fish Audio S3 Pro / S2.1 (free), Mistral Voxtral (30 emotional voices), Deepgram Flux (36 voices), Cartesia Sonic 3.6, ElevenLabs, Google Gemini, Groq Orpheus, or Cloudflare MeloTTS, saving MP3/WAV directly to a local file.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -21,12 +21,12 @@ const TOOL_DEFINITIONS = [
         },
         voice: {
           type: 'string',
-          description: 'Voice ID or name (e.g. "en_paul_happy", "gb_jane_sarcasm", "fr_marie_happy", "flux-alexis-en", "flux-bruce-en", "alloy"). Defaults to "flux-alexis-en".',
+          description: 'Voice ID or name (e.g. "nadine", "tabitha", "bram", "gareth", "en_paul_happy", "gb_jane_sarcasm", "flux-alexis-en", "alloy"). Defaults to "flux-alexis-en".',
           default: 'flux-alexis-en'
         },
         model: {
           type: 'string',
-          description: 'TTS Model ID ("mistral/voxtral-mini-tts", "deepgram/flux-tts:free", or "fish-audio/s2.1-pro-free:free"). Defaults to "deepgram/flux-tts:free".',
+          description: 'TTS Model ID (e.g. "heygen/heygen-voice-1-turbo:free", "fish-audio/s3-pro:free", "fish-audio/s2.1-pro-free:free", "mistral/voxtral-mini-tts", "deepgram/flux-tts:free", "cartesia/sonic-3.6", "elevenlabs/multilingual-v2", "google/gemini-2.5-flash-tts", "groq/orpheus-english", "cloudflare/melotts"). Defaults to "deepgram/flux-tts:free".',
           default: 'deepgram/flux-tts:free'
         },
         outputFilePath: {
@@ -56,13 +56,13 @@ const TOOL_DEFINITIONS = [
   },
   {
     name: 'tts_list_voices',
-    description: 'Lists all 37+ available neural voices with gender, accent, tone, and curation recommendations.',
+    description: 'Lists all 135+ available neural voices across HeyGen, Fish Audio, Mistral, Deepgram, Cartesia, ElevenLabs, Gemini, Groq, and Cloudflare with provider, emotion, gender, accent, tone, and recommendations.',
     inputSchema: {
       type: 'object',
       properties: {
         filter: {
           type: 'string',
-          description: 'Optional filter: "Female", "Male", "recommended", "British", "US", "Indian", "Irish", or "all".',
+          description: 'Optional filter: "Female", "Male", "recommended", "HeyGen", "Fish", "Mistral", "Deepgram", "Cartesia", "ElevenLabs", "Gemini", "Groq", "Cloudflare", "British", "US", "Indian", "Irish", or "all".',
           default: 'all'
         }
       }
@@ -147,6 +147,21 @@ function getHeaders(customKey) {
   return headers;
 }
 
+function detectAudioMimeType(fileName) {
+  const ext = path.extname(fileName || '').toLowerCase();
+  const mimeMap = {
+    '.wav': 'audio/wav',
+    '.mp3': 'audio/mpeg',
+    '.webm': 'audio/webm',
+    '.ogg': 'audio/ogg',
+    '.m4a': 'audio/mp4',
+    '.mp4': 'audio/mp4',
+    '.aac': 'audio/aac',
+    '.flac': 'audio/flac'
+  };
+  return mimeMap[ext] || 'audio/mpeg';
+}
+
 async function handleToolCall(name, args) {
   const baseUrl = (process.env.VOXFLOW_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
 
@@ -158,7 +173,7 @@ async function handleToolCall(name, args) {
       }
 
       const voice = args.voice || 'flux-alexis-en';
-      const model = args.model || 'deepgram/flux-tts';
+      const model = args.model || 'deepgram/flux-tts:free';
       const speed = args.speed || 1.0;
       const headers = {
         'Content-Type': 'application/json',
@@ -246,6 +261,9 @@ async function handleToolCall(name, args) {
           list = list.filter(v => v.gender && v.gender.toLowerCase() === 'male');
         } else {
           list = list.filter(v =>
+            (v.provider && v.provider.toLowerCase().includes(filter)) ||
+            (v.model && v.model.toLowerCase().includes(filter)) ||
+            (v.emotion && v.emotion.toLowerCase().includes(filter)) ||
             (v.accent && v.accent.toLowerCase().includes(filter)) ||
             (v.tone && v.tone.toLowerCase().includes(filter)) ||
             (v.name && v.name.toLowerCase().includes(filter))
@@ -268,7 +286,7 @@ async function handleToolCall(name, args) {
 
       const fileBuffer = fs.readFileSync(filePath);
       const fileName = path.basename(filePath);
-      const mime = fileName.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+      const mime = detectAudioMimeType(fileName);
 
       const formData = new FormData();
       formData.append('file', new Blob([fileBuffer], { type: mime }), fileName);
@@ -302,7 +320,7 @@ async function handleToolCall(name, args) {
 
       const fileBuffer = fs.readFileSync(filePath);
       const fileName = path.basename(filePath);
-      const mime = fileName.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+      const mime = detectAudioMimeType(fileName);
 
       const formData = new FormData();
       formData.append('file', new Blob([fileBuffer], { type: mime }), fileName);

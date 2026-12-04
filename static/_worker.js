@@ -84,6 +84,37 @@ const FISH_VOICES = [
   { id: "alloy", name: "S2.1 Multi-Voice", gender: "Adaptive", accent: "Multilingual Neural", tone: "Expressive & High Fidelity", recommended: true }
 ];
 
+const FISH_S3_VOICES = [
+  { id: "alloy", name: "S3 Pro Multi-Voice", gender: "Adaptive", accent: "Multilingual Neural", tone: "Flagship Expressive & Speed Control", provider: "Fish Audio", recommended: true }
+];
+
+const HEYGEN_VOICES = [
+  { id: "nadine", name: "Nadine", gender: "Female", accent: "Natural Studio", tone: "Warm & Clear", provider: "HeyGen", recommended: true },
+  { id: "tabitha", name: "Tabitha", gender: "Female", accent: "Natural Studio", tone: "Bright & Expressive", provider: "HeyGen", recommended: true },
+  { id: "bram", name: "Bram", gender: "Male", accent: "Natural Studio", tone: "Grounded & Calm", provider: "HeyGen", recommended: true },
+  { id: "gareth", name: "Gareth", gender: "Male", accent: "British English", tone: "Crisp & Authoritative", provider: "HeyGen", recommended: true },
+  { id: "noelle", name: "Noelle", gender: "Female", accent: "Natural Studio", tone: "Smooth & Polished", provider: "HeyGen", recommended: true },
+  { id: "meredith", name: "Meredith", gender: "Female", accent: "Natural Studio", tone: "Articulate & Balanced", provider: "HeyGen", recommended: true },
+  { id: "sabrina", name: "Sabrina", gender: "Female", accent: "Natural Studio", tone: "Dynamic & Engaging", provider: "HeyGen", recommended: true },
+  { id: "lucian", name: "Lucian", gender: "Male", accent: "Natural Studio", tone: "Rich & Narrative", provider: "HeyGen", recommended: true },
+  { id: "weston", name: "Weston", gender: "Male", accent: "US English", tone: "Confident & Direct", provider: "HeyGen", recommended: true },
+  { id: "vincent", name: "Vincent", gender: "Male", accent: "Natural Studio", tone: "Deep & Resonant", provider: "HeyGen", recommended: true },
+  { id: "soren", name: "Soren", gender: "Male", accent: "Natural Studio", tone: "Calm & Measured", provider: "HeyGen" },
+  { id: "elowen", name: "Elowen", gender: "Female", accent: "Natural Studio", tone: "Soft & Melodic", provider: "HeyGen" },
+  { id: "jocelyn", name: "Jocelyn", gender: "Female", accent: "Natural Studio", tone: "Friendly & Conversational", provider: "HeyGen" },
+  { id: "marielle", name: "Marielle", gender: "Female", accent: "Natural Studio", tone: "Poised & Elegant", provider: "HeyGen" },
+  { id: "corinne", name: "Corinne", gender: "Female", accent: "Natural Studio", tone: "Clear & Informative", provider: "HeyGen" },
+  { id: "kieran", name: "Kieran", gender: "Male", accent: "Natural Studio", tone: "Energetic & Crisp", provider: "HeyGen" },
+  { id: "hugh", name: "Hugh", gender: "Male", accent: "British English", tone: "Mature & Steady", provider: "HeyGen" },
+  { id: "ewan", name: "Ewan", gender: "Male", accent: "Natural Studio", tone: "Warm & Approachable", provider: "HeyGen" },
+  { id: "jonah", name: "Jonah", gender: "Male", accent: "Natural Studio", tone: "Modern & Relaxed", provider: "HeyGen" },
+  { id: "iona", name: "Iona", gender: "Female", accent: "Natural Studio", tone: "Gentle & Storytelling", provider: "HeyGen" },
+  { id: "cecily", name: "Cecily", gender: "Female", accent: "British English", tone: "Refined & Articulated", provider: "HeyGen" },
+  { id: "simon", name: "Simon", gender: "Male", accent: "Natural Studio", tone: "Professional & Neutral", provider: "HeyGen" },
+  { id: "felicity", name: "Felicity", gender: "Female", accent: "British English", tone: "Upbeat & Cheerful", provider: "HeyGen" },
+  { id: "rory", name: "Rory", gender: "Male", accent: "Natural Studio", tone: "Youthful & Lively", provider: "HeyGen" }
+];
+
 const CARTESIA_VOICES = [
   { id: "95856005-0332-41b0-935f-352e296aa0df", name: "Sophie", gender: "Female", accent: "US English", tone: "Conversational & Natural", provider: "Cartesia", recommended: true },
   { id: "a0e99841-438c-4a64-b679-ae501e7d6091", name: "Barbershop Man", gender: "Male", accent: "US English", tone: "Rich & Resonant", provider: "Cartesia", recommended: true },
@@ -284,24 +315,25 @@ async function verifyVoxApiKey(keyStr, secret = DEFAULT_HMAC_SECRET) {
   if (!keyStr || typeof keyStr !== 'string') {
     return { valid: false, reason: "Missing API key." };
   }
+  const key = keyStr.trim();
 
   // 1. Direct third-party provider keys (Deepgram, OpenRouter, or Groq pass-through)
-  if (keyStr.startsWith("sk-or-v1-")) {
-    return { valid: true, name: "OpenRouter Direct Key", isProviderKey: true, provider: "openrouter", key: keyStr };
+  if (key.startsWith("sk-or-v1-")) {
+    return { valid: true, name: "OpenRouter Direct Key", isProviderKey: true, provider: "openrouter", key };
   }
-  if (keyStr.startsWith("gsk_")) {
-    return { valid: true, name: "Groq Direct Key", isProviderKey: true, provider: "groq", key: keyStr };
+  if (key.startsWith("gsk_")) {
+    return { valid: true, name: "Groq Direct Key", isProviderKey: true, provider: "groq", key };
   }
-  if (keyStr.startsWith("dg_") || (keyStr.length === 40 && !keyStr.startsWith("vox_"))) {
-    return { valid: true, name: "Deepgram Direct Key", isProviderKey: true, provider: "deepgram", key: keyStr };
+  if (key.startsWith("dg_") || (/^[a-zA-Z0-9]{40}$/.test(key) && !key.startsWith("vox_"))) {
+    return { valid: true, name: "Deepgram Direct Key", isProviderKey: true, provider: "deepgram", key };
   }
 
   // 2. VoxFlow signed token
-  if (!keyStr.startsWith("vox_live_")) {
+  if (!key.startsWith("vox_live_")) {
     return { valid: false, reason: "Invalid key format. Must begin with 'vox_live_' or provider key." };
   }
 
-  const parts = keyStr.slice(9).split('.');
+  const parts = key.slice(9).split('.');
   if (parts.length !== 2) {
     return { valid: false, reason: "Malformed token signature." };
   }
@@ -326,15 +358,59 @@ async function verifyVoxApiKey(keyStr, secret = DEFAULT_HMAC_SECRET) {
   }
 }
 
+function cleanSecret(val) {
+  return typeof val === "string" ? val.replace(/[\r\n\t]/g, "").trim() : "";
+}
+
 function extractApiKey(request, bodyObj = null) {
   const auth = request.headers.get("Authorization") || "";
   if (auth.toLowerCase().startsWith("bearer ")) {
-    return auth.slice(7).trim();
+    const val = auth.slice(7).trim();
+    if (val) return val;
   }
   const xApiKey = request.headers.get("X-API-Key");
-  if (xApiKey) return xApiKey.trim();
-  if (bodyObj && bodyObj.api_key) return bodyObj.api_key.trim();
+  if (xApiKey && xApiKey.trim()) return xApiKey.trim();
+  if (bodyObj && typeof bodyObj.api_key === "string" && bodyObj.api_key.trim()) {
+    return bodyObj.api_key.trim();
+  }
   return null;
+}
+
+async function resolveClientApiKey(clientKey, secret) {
+  if (!clientKey) return { valid: true, overrides: {} };
+  const key = cleanSecret(clientKey);
+  if (!key) return { valid: true, overrides: {} };
+
+  if (key.startsWith("sk-or-v1-")) return { valid: true, overrides: { openrouterKey: key } };
+  if (key.startsWith("sk_car_")) return { valid: true, overrides: { cartesiaKey: key } };
+  if (key.startsWith("sk_")) return { valid: true, overrides: { elevenlabsKey: key } };
+  if (key.startsWith("dg_") || (/^[a-zA-Z0-9]{40}$/.test(key) && !key.startsWith("vox_"))) {
+    return { valid: true, overrides: { deepgramKey: key } };
+  }
+  if (key.startsWith("mstrl_")) return { valid: true, overrides: { mistralKey: key } };
+  if (key.startsWith("gsk_")) return { valid: true, overrides: { groqKey: key } };
+  if (key.startsWith("AIzaSy")) return { valid: true, overrides: { geminiKey: key } };
+  if (key.startsWith("vox_live_")) {
+    const check = await verifyVoxApiKey(key, secret);
+    if (!check.valid) {
+      return { valid: false, errorResponse: jsonResponse({ detail: `Authentication failed: ${check.reason}` }, 401) };
+    }
+    return { valid: true, overrides: {} };
+  }
+  return {
+    valid: false,
+    errorResponse: jsonResponse({ detail: "Authentication failed: Invalid or unrecognized API key format." }, 401)
+  };
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
 }
 
 export default {
@@ -350,40 +426,59 @@ export default {
     // POST /api/extract-image (Multimodal Screenshot & Image Vision Extractor)
     if (url.pathname === '/api/extract-image' && request.method === 'POST') {
       try {
-        const geminiKey = request.headers.get("X-Gemini-Key") || env.GEMINI_API_KEY || env.GEMINI_API_KEY_1 || "";
-        if (!geminiKey) {
-          return jsonResponse({ detail: "Gemini API key is required for multimodal vision. Please configure GEMINI_API_KEY in Settings." }, 400);
-        }
-
         const contentType = request.headers.get("content-type") || "";
         let imageBase64 = "";
         let mimeType = "image/png";
         let mode = "clean";
+        let bodyGeminiKey = "";
+        let bodyApiKey = null;
 
         if (contentType.includes("multipart/form-data")) {
           const formData = await request.formData();
           mode = formData.get("mode") || "clean";
+          bodyGeminiKey = formData.get("gemini_key") || "";
+          bodyApiKey = formData.get("api_key");
           const file = formData.get("file");
           if (file && typeof file !== "string") {
             mimeType = file.type || "image/png";
             const buffer = await file.arrayBuffer();
-            let binary = "";
-            const bytes = new Uint8Array(buffer);
-            const len = bytes.byteLength;
-            for (let i = 0; i < len; i++) {
-              binary += String.fromCharCode(bytes[i]);
+            if (buffer.byteLength > 0) {
+              imageBase64 = arrayBufferToBase64(buffer);
             }
-            imageBase64 = btoa(binary);
           } else {
             imageBase64 = formData.get("image_base64") || "";
           }
         } else if (contentType.includes("application/json")) {
-          const body = await request.json();
-          mode = body.mode || "clean";
-          imageBase64 = body.image || body.image_base64 || "";
+          let body;
+          try {
+            body = await request.json();
+          } catch (_) {
+            return jsonResponse({ detail: "Invalid JSON payload." }, 400);
+          }
+          mode = (body && body.mode) || "clean";
+          imageBase64 = (body && (body.image || body.image_base64)) || "";
+          bodyGeminiKey = (body && body.gemini_key) || "";
+          bodyApiKey = body && body.api_key;
         }
 
-        if (imageBase64.includes(",")) {
+        const clientKey = extractApiKey(request, { api_key: typeof bodyApiKey === "string" ? bodyApiKey : "" });
+        const keyCheck = await resolveClientApiKey(clientKey, secret);
+        if (!keyCheck.valid) return keyCheck.errorResponse;
+
+        const geminiKey = cleanSecret(
+          keyCheck.overrides.geminiKey ||
+          request.headers.get("X-Gemini-Key") ||
+          bodyGeminiKey ||
+          env.GEMINI_API_KEY ||
+          env.GEMINI_API_KEY_1 ||
+          env.GEMINI_API_KEY_2 ||
+          ""
+        );
+        if (!geminiKey) {
+          return jsonResponse({ detail: "Gemini API key is required for multimodal vision. Please configure GEMINI_API_KEY in Settings." }, 400);
+        }
+
+        if (typeof imageBase64 === "string" && imageBase64.includes(",")) {
           const parts = imageBase64.split(",");
           if (parts[0].includes("image/")) {
             mimeType = parts[0].split(";")[0].replace("data:", "");
@@ -391,7 +486,7 @@ export default {
           imageBase64 = parts[1];
         }
 
-        if (!imageBase64) {
+        if (!imageBase64 || typeof imageBase64 !== "string") {
           return jsonResponse({ detail: "No image provided for text extraction." }, 400);
         }
 
@@ -402,7 +497,7 @@ export default {
         };
 
         const instruction = modeInstructions[mode] || modeInstructions.clean;
-        const visionModels = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash-image"];
+        const visionModels = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-image"];
         let gData = null;
         let lastErr = "";
 
@@ -466,7 +561,7 @@ export default {
       const openrouterReady = !!(env.OPENROUTER_API_KEY);
       const groqReady = !!(env.GROQ_API_KEY);
       const mistralReady = !!(env.MISTRAL_API_KEY);
-      const geminiReady = !!(env.GEMINI_API_KEY || env.GEMINI_API_KEY_1);
+      const geminiReady = !!(env.GEMINI_API_KEY || env.GEMINI_API_KEY_1 || env.GEMINI_API_KEY_2);
       const cartesiaReady = !!(env.CARTESIA_API_KEY);
       const cloudflareReady = !!(env.AI || (env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID));
       const elevenlabsReady = !!(env.ELEVENLABS_API_KEY);
@@ -485,7 +580,7 @@ export default {
         elevenlabs_ready: elevenlabsReady,
         models: [
           {
-            id: "deepgram/flux-tts",
+            id: "deepgram/flux-tts:free",
             name: "Deepgram Flux TTS",
             provider: "Deepgram",
             voice_count: DEEPGRAM_VOICES.length,
@@ -506,14 +601,14 @@ export default {
             voices: VOXTRAL_VOICES
           },
           {
-            id: "cartesia/sonic",
+            id: "cartesia/sonic-3.6",
             name: "Cartesia Sonic 3.6",
             provider: "Cartesia",
             voice_count: CARTESIA_VOICES.length,
             voices: CARTESIA_VOICES
           },
           {
-            id: "google/gemini-2.5-flash-preview-tts",
+            id: "google/gemini-2.5-flash-tts",
             name: "Google Gemini 2.5 Flash Audio",
             provider: "Google",
             voice_count: GEMINI_VOICES.length,
@@ -541,6 +636,20 @@ export default {
             voices: CLOUDFLARE_MELOTTS_VOICES
           },
           {
+            id: "heygen/heygen-voice-1-turbo:free",
+            name: "HeyGen Voice Turbo (Free)",
+            provider: "HeyGen",
+            voice_count: HEYGEN_VOICES.length,
+            voices: HEYGEN_VOICES
+          },
+          {
+            id: "fish-audio/s3-pro:free",
+            name: "Fish Audio S3 Pro (Free)",
+            provider: "Fish Audio",
+            voice_count: FISH_S3_VOICES.length,
+            voices: FISH_S3_VOICES
+          },
+          {
             id: "fish-audio/s2.1-pro-free:free",
             name: "Fish Audio S2.1 Pro (Free)",
             provider: "Fish Audio",
@@ -557,14 +666,16 @@ export default {
       const groqAr = GROQ_ORPHEUS_VOICES.filter(v => v.model.includes("arabic"));
 
       const allVoices = [
-        ...DEEPGRAM_VOICES.map(v => ({ ...v, model: "deepgram/flux-tts", provider: "Deepgram" })),
+        ...DEEPGRAM_VOICES.map(v => ({ ...v, model: "deepgram/flux-tts:free", provider: "Deepgram" })),
         ...ELEVENLABS_VOICES.map(v => ({ ...v, model: "elevenlabs/multilingual-v2", provider: "ElevenLabs" })),
         ...VOXTRAL_VOICES.map(v => ({ ...v, model: "mistral/voxtral-mini-tts", provider: "Mistral AI" })),
-        ...CARTESIA_VOICES.map(v => ({ ...v, model: "cartesia/sonic", provider: "Cartesia" })),
-        ...GEMINI_VOICES.map(v => ({ ...v, model: "google/gemini-2.5-flash-preview-tts", provider: "Google Gemini" })),
+        ...CARTESIA_VOICES.map(v => ({ ...v, model: "cartesia/sonic-3.6", provider: "Cartesia" })),
+        ...GEMINI_VOICES.map(v => ({ ...v, model: "google/gemini-2.5-flash-tts", provider: "Google Gemini" })),
         ...groqEn.map(v => ({ ...v, model: "groq/orpheus-english", provider: "Groq Orpheus" })),
         ...groqAr.map(v => ({ ...v, model: "groq/orpheus-arabic", provider: "Groq Orpheus" })),
         ...CLOUDFLARE_MELOTTS_VOICES.map(v => ({ ...v, model: "cloudflare/melotts", provider: "Cloudflare MeloTTS" })),
+        ...HEYGEN_VOICES.map(v => ({ ...v, model: "heygen/heygen-voice-1-turbo:free", provider: "HeyGen" })),
+        ...FISH_S3_VOICES.map(v => ({ ...v, model: "fish-audio/s3-pro:free", provider: "Fish Audio" })),
         ...FISH_VOICES.map(v => ({ ...v, model: "fish-audio/s2.1-pro-free:free", provider: "Fish Audio" }))
       ];
 
@@ -635,6 +746,8 @@ export default {
           "mistral/voxtral-mini-tts": voxCatalog,
           "voxtral-mini-tts-latest": voxCatalog,
           "cartesia/sonic": cartesiaCatalog,
+          "cartesia/sonic-3.6": cartesiaCatalog,
+          "google/gemini-2.5-flash-tts": geminiCatalog,
           "google/gemini-2.5-flash-preview-tts": geminiCatalog,
           "gemini/tts": geminiCatalog,
           "groq/orpheus-english": groqEnCatalog,
@@ -643,6 +756,30 @@ export default {
           "canopylabs/orpheus-arabic-saudi": groqArCatalog,
           "cloudflare/melotts": cfCatalog,
           "@cf/myshell-ai/melotts": cfCatalog,
+          "heygen/heygen-voice-1-turbo:free": {
+            provider: "HeyGen",
+            description: "24 expressive studio voices at 44.1 kHz PCM on OpenRouter free tier",
+            count: HEYGEN_VOICES.length,
+            voices: HEYGEN_VOICES
+          },
+          "heygen/heygen-voice-1-turbo": {
+            provider: "HeyGen",
+            description: "24 expressive studio voices at 44.1 kHz PCM on OpenRouter free tier",
+            count: HEYGEN_VOICES.length,
+            voices: HEYGEN_VOICES
+          },
+          "fish-audio/s3-pro:free": {
+            provider: "Fish Audio",
+            description: "Flagship Fish Audio S3 Pro neural speech with speed control",
+            count: FISH_S3_VOICES.length,
+            voices: FISH_S3_VOICES
+          },
+          "fish-audio/s3-pro": {
+            provider: "Fish Audio",
+            description: "Flagship Fish Audio S3 Pro neural speech with speed control",
+            count: FISH_S3_VOICES.length,
+            voices: FISH_S3_VOICES
+          },
           "fish-audio/s2.1-pro-free:free": {
             provider: "Fish Audio",
             description: "High dynamics multi-lingual neural speech generation",
@@ -791,77 +928,48 @@ export default {
         // Priority 2: Body parameters
         // Priority 3: Server env variables
         const clientKey = extractApiKey(request, body);
-        let deepgramKey = env.DEEPGRAM_API_KEY;
-        let openrouterKey = env.OPENROUTER_API_KEY;
-        let mistralKey = env.MISTRAL_API_KEY || "";
+        const keyCheck = await resolveClientApiKey(clientKey, secret);
+        if (!keyCheck.valid) return keyCheck.errorResponse;
+        const ov = keyCheck.overrides;
 
-        const customDgHeader = request.headers.get("X-Deepgram-Key");
-        if (customDgHeader) {
-          deepgramKey = customDgHeader.trim();
-        } else if (body.deepgram_key) {
-          deepgramKey = body.deepgram_key.trim();
-        }
+        let deepgramKey = ov.deepgramKey || request.headers.get("X-Deepgram-Key") || body.deepgram_key || env.DEEPGRAM_API_KEY || "";
+        let openrouterKey = ov.openrouterKey || env.OPENROUTER_API_KEY || "";
+        let mistralKey = ov.mistralKey || request.headers.get("X-Mistral-Key") || body.mistral_key || env.MISTRAL_API_KEY || "";
+        let groqKey = ov.groqKey || request.headers.get("X-Groq-Key") || body.groq_key || env.GROQ_API_KEY || "";
+        let cartesiaKey = ov.cartesiaKey || request.headers.get("X-Cartesia-Key") || body.cartesia_key || env.CARTESIA_API_KEY || "";
+        let geminiKey = ov.geminiKey || request.headers.get("X-Gemini-Key") || body.gemini_key || env.GEMINI_API_KEY || env.GEMINI_API_KEY_1 || env.GEMINI_API_KEY_2 || "";
+        let cfToken = request.headers.get("X-Cloudflare-Token") || body.cloudflare_token || env.CLOUDFLARE_API_TOKEN || "";
+        let cfAccountId = request.headers.get("X-Cloudflare-Account") || body.cloudflare_account_id || env.CLOUDFLARE_ACCOUNT_ID || "";
+        let elevenlabsKey = ov.elevenlabsKey || request.headers.get("X-ElevenLabs-Key") || body.elevenlabs_key || env.ELEVENLABS_API_KEY || "";
 
-        const customMistralHeader = request.headers.get("X-Mistral-Key");
-        if (customMistralHeader) {
-          mistralKey = customMistralHeader.trim();
-        } else if (body.mistral_key) {
-          mistralKey = body.mistral_key.trim();
-        }
+        cartesiaKey = cleanSecret(cartesiaKey);
+        groqKey = cleanSecret(groqKey);
+        elevenlabsKey = cleanSecret(elevenlabsKey);
+        deepgramKey = cleanSecret(deepgramKey);
+        mistralKey = cleanSecret(mistralKey);
+        geminiKey = cleanSecret(geminiKey);
+        openrouterKey = cleanSecret(openrouterKey);
+        cfToken = cleanSecret(cfToken);
+        cfAccountId = cleanSecret(cfAccountId);
 
-        const customGroqHeader = request.headers.get("X-Groq-Key");
-        let groqKey = (customGroqHeader ? customGroqHeader.trim() : (body.groq_key ? body.groq_key.trim() : "")) || env.GROQ_API_KEY || "";
+        const model = String(body.model || "deepgram/flux-tts:free").trim();
+        const modelLower = model.toLowerCase();
+        let voice = typeof body.voice === "string" ? body.voice.trim() : "";
 
-        const customCartesiaHeader = request.headers.get("X-Cartesia-Key");
-        let cartesiaKey = (customCartesiaHeader ? customCartesiaHeader.trim() : (body.cartesia_key ? body.cartesia_key.trim() : "")) || env.CARTESIA_API_KEY || "";
+        let explicitModelProvider = null;
+        if (modelLower.includes("cartesia")) explicitModelProvider = "cartesia";
+        else if (modelLower.includes("gemini") || modelLower.includes("google")) explicitModelProvider = "gemini";
+        else if (modelLower.includes("orpheus") || (modelLower.startsWith("groq/") && !modelLower.includes("whisper"))) explicitModelProvider = "groq";
+        else if (modelLower.includes("cloudflare") || modelLower.includes("melotts")) explicitModelProvider = "cloudflare";
+        else if (modelLower.includes("elevenlabs")) explicitModelProvider = "elevenlabs";
+        else if (modelLower.includes("mistral") || modelLower.includes("voxtral")) explicitModelProvider = "mistral";
+        else if (modelLower.includes("heygen")) explicitModelProvider = "heygen";
+        else if (modelLower.includes("fish")) explicitModelProvider = "fish";
 
-        const customGeminiHeader = request.headers.get("X-Gemini-Key");
-        let geminiKey = (customGeminiHeader ? customGeminiHeader.trim() : (body.gemini_key ? body.gemini_key.trim() : "")) || env.GEMINI_API_KEY || env.GEMINI_API_KEY_1 || "";
-
-        const customCfToken = request.headers.get("X-Cloudflare-Token");
-        let cfToken = (customCfToken ? customCfToken.trim() : (body.cloudflare_token ? body.cloudflare_token.trim() : "")) || env.CLOUDFLARE_API_TOKEN || "";
-
-        const customCfAccount = request.headers.get("X-Cloudflare-Account");
-        let cfAccountId = (customCfAccount ? customCfAccount.trim() : (body.cloudflare_account_id ? body.cloudflare_account_id.trim() : "")) || env.CLOUDFLARE_ACCOUNT_ID || "";
-
-        const customElHeader = request.headers.get("X-ElevenLabs-Key");
-        let elevenlabsKey = (customElHeader ? customElHeader.trim() : (body.elevenlabs_key ? body.elevenlabs_key.trim() : "")) || env.ELEVENLABS_API_KEY || "";
-
-        if (clientKey) {
-          if (clientKey.startsWith("sk-or-v1-")) {
-            openrouterKey = clientKey;
-          } else if (clientKey.startsWith("sk_car_")) {
-            cartesiaKey = clientKey;
-          } else if (clientKey.startsWith("sk_")) {
-            elevenlabsKey = clientKey;
-          } else if (clientKey.startsWith("dg_") || (clientKey.length === 40 && !clientKey.startsWith("vox_"))) {
-            deepgramKey = clientKey;
-          } else if (clientKey.startsWith("mstrl_")) {
-            mistralKey = clientKey;
-          } else if (clientKey.startsWith("gsk_")) {
-            groqKey = clientKey;
-          } else if (clientKey.startsWith("AIzaSy")) {
-            geminiKey = clientKey;
-          } else if (clientKey.startsWith("vox_live_")) {
-            const check = await verifyVoxApiKey(clientKey, secret);
-            if (!check.valid) {
-              return jsonResponse({ detail: `Authentication failed: ${check.reason}` }, 401);
-            }
-          }
-        }
-
-        cartesiaKey = (cartesiaKey || "").trim().replace(/[\r\n\t]/g, "");
-        groqKey = (groqKey || "").trim().replace(/[\r\n\t]/g, "");
-        elevenlabsKey = (elevenlabsKey || "").trim().replace(/[\r\n\t]/g, "");
-        deepgramKey = (deepgramKey || "").trim().replace(/[\r\n\t]/g, "");
-        mistralKey = (mistralKey || "").trim().replace(/[\r\n\t]/g, "");
-        geminiKey = (geminiKey || "").trim().replace(/[\r\n\t]/g, "");
-
-        const model = body.model || "deepgram/flux-tts";
-        let voice = body.voice;
+        const isHeyGen = explicitModelProvider === "heygen" || (explicitModelProvider === null && voice && HEYGEN_VOICES.some(v => v.id === voice));
 
         // 1. Cartesia Sonic 3.6 (Hyper-Realistic, 20k free credits/mo)
-        const isCartesia = model.includes("cartesia") || (voice && CARTESIA_VOICES.some(v => v.id === voice));
+        const isCartesia = explicitModelProvider === "cartesia" || (explicitModelProvider === null && voice && CARTESIA_VOICES.some(v => v.id === voice));
         if (isCartesia) {
           if (!cartesiaKey) {
             return jsonResponse({
@@ -907,7 +1015,7 @@ export default {
         }
 
         // 2. Google Gemini 2.5 Flash Audio Output (Google AI Studio Free Tier)
-        const isGemini = model.includes("gemini") || model.includes("google") || (voice && GEMINI_VOICES.some(v => v.id === voice));
+        const isGemini = explicitModelProvider === "gemini" || (explicitModelProvider === null && voice && GEMINI_VOICES.some(v => v.id === voice));
         if (isGemini) {
           if (!geminiKey) {
             return jsonResponse({
@@ -971,7 +1079,7 @@ export default {
         }
 
         // 3. Groq Orpheus LPU Speech API
-        const isGroqOrpheus = model.includes("orpheus") || (model.startsWith("groq/") && !model.includes("whisper")) || (voice && GROQ_ORPHEUS_VOICES.some(v => v.id === voice));
+        const isGroqOrpheus = explicitModelProvider === "groq" || (explicitModelProvider === null && voice && GROQ_ORPHEUS_VOICES.some(v => v.id === voice));
         if (isGroqOrpheus) {
           if (!groqKey) {
             return jsonResponse({
@@ -979,7 +1087,7 @@ export default {
             }, 400);
           }
           let orpheusModel = "canopylabs/orpheus-v1-english";
-          if (model.includes("arabic") || (voice && GROQ_ORPHEUS_VOICES.some(v => v.id === voice && v.model.includes("arabic")))) {
+          if (modelLower.includes("arabic") || (voice && GROQ_ORPHEUS_VOICES.some(v => v.id === voice && v.model.includes("arabic")))) {
             orpheusModel = "canopylabs/orpheus-arabic-saudi";
             if (!voice || !GROQ_ORPHEUS_VOICES.some(v => v.id === voice && v.model.includes("arabic"))) {
               voice = "abdullah";
@@ -1031,9 +1139,11 @@ export default {
         }
 
         // 4. Cloudflare Workers AI MeloTTS
-        const isCloudflareMelo = model.includes("cloudflare") || model.includes("melotts") || (voice && CLOUDFLARE_MELOTTS_VOICES.some(v => v.id === voice));
+        const isCloudflareMelo = explicitModelProvider === "cloudflare" || (explicitModelProvider === null && voice && CLOUDFLARE_MELOTTS_VOICES.some(v => v.id === voice));
         if (isCloudflareMelo) {
-          if (!voice) voice = "en-us";
+          if (!voice || !CLOUDFLARE_MELOTTS_VOICES.some(v => v.id === voice)) {
+            voice = "en-us";
+          }
           let meloLang = "en";
           if (voice.startsWith("en")) meloLang = "en";
           else if (voice.startsWith("es")) meloLang = "es";
@@ -1041,7 +1151,7 @@ export default {
           else if (voice.startsWith("zh")) meloLang = "zh";
           else if (voice.startsWith("jp") || voice.startsWith("ja")) meloLang = "jp";
           else if (voice.startsWith("kr") || voice.startsWith("ko")) meloLang = "kr";
-          else meloLang = voice;
+          else meloLang = "en";
 
           if (env.AI) {
             try {
@@ -1103,8 +1213,19 @@ export default {
             return jsonResponse({ detail: `Cloudflare Workers AI error (${cfRes.status}): ${err}` }, cfRes.status);
           }
 
-          const audioBytes = await cfRes.arrayBuffer();
-          const cType = cfRes.headers.get("Content-Type") || "audio/mpeg";
+          let cType = cfRes.headers.get("Content-Type") || "audio/mpeg";
+          let audioBytes;
+          if (cType.toLowerCase().includes("application/json")) {
+            const cfJson = await cfRes.json();
+            const audioB64 = (cfJson.result && cfJson.result.audio) || cfJson.audio || "";
+            if (!audioB64) {
+              return jsonResponse({ detail: "Cloudflare Workers AI did not return audio data." }, 502);
+            }
+            audioBytes = base64ToArrayBuffer(audioB64);
+            cType = "audio/mpeg";
+          } else {
+            audioBytes = await cfRes.arrayBuffer();
+          }
           const filename = `vox_atmr_cloudflare_${voice}.mp3`;
           return new Response(audioBytes, {
             headers: {
@@ -1122,7 +1243,7 @@ export default {
         }
 
         // 5. ElevenLabs Premier Multilingual v2 & Turbo v2.5
-        const isElevenLabs = model.includes("elevenlabs") || (voice && ELEVENLABS_VOICES.some(v => v.id === voice));
+        const isElevenLabs = explicitModelProvider === "elevenlabs" || (explicitModelProvider === null && voice && ELEVENLABS_VOICES.some(v => v.id === voice));
         if (isElevenLabs) {
           if (!elevenlabsKey) {
             return jsonResponse({
@@ -1174,7 +1295,7 @@ export default {
         }
 
         // 6. Direct Mistral Voxtral Speech API (30 Expressive Emotion Voices, MP3 format)
-        const isMistral = model.includes("mistral") || model.includes("voxtral") || (voice && VOXTRAL_VOICES.some(v => v.id === voice));
+        const isMistral = explicitModelProvider === "mistral" || (explicitModelProvider === null && voice && VOXTRAL_VOICES.some(v => v.id === voice));
         if (isMistral) {
           if (!mistralKey) {
             return jsonResponse({
@@ -1227,7 +1348,7 @@ export default {
           });
         }
 
-        const isDeepgram = model.includes("deepgram") || model.includes("flux") || (voice && voice.startsWith("flux-")) || DEEPGRAM_VOICES.some(v => v.id === voice);
+        const isDeepgram = explicitModelProvider === null && !isHeyGen && (modelLower.startsWith("deepgram") || modelLower.includes("flux") || (voice && voice.startsWith("flux-")) || DEEPGRAM_VOICES.some(v => v.id === voice));
 
         // 2. Direct Official Deepgram V2 Speak API (Zero-latency, native streaming MP3)
         if (isDeepgram && deepgramKey) {
@@ -1281,9 +1402,16 @@ export default {
         }
 
         let routerModel = model;
-        if (model.includes("fish")) {
+        let responseFormat = "mp3";
+        if (isHeyGen) {
+          if (!voice || !HEYGEN_VOICES.some(v => v.id === voice)) {
+            voice = "nadine";
+          }
+          routerModel = "heygen/heygen-voice-1-turbo:free";
+          responseFormat = "pcm";
+        } else if (modelLower.includes("fish")) {
           voice = "alloy";
-          routerModel = "fish-audio/s2.1-pro-free:free";
+          routerModel = modelLower.includes("s3") ? "fish-audio/s3-pro:free" : "fish-audio/s2.1-pro-free:free";
         } else if (!voice) {
           voice = "flux-alexis-en";
         }
@@ -1292,8 +1420,11 @@ export default {
           model: routerModel,
           input: text,
           voice: voice,
-          response_format: "mp3"
+          response_format: responseFormat
         };
+        if (routerModel === "fish-audio/s3-pro:free" && typeof body.speed === "number" && Number.isFinite(body.speed)) {
+          openRouterPayload.speed = Math.max(0.5, Math.min(2.0, body.speed));
+        }
 
         const orRes = await fetch("https://openrouter.ai/api/v1/audio/speech", {
           method: "POST",
@@ -1310,7 +1441,7 @@ export default {
           const errText = await orRes.text();
           if (orRes.status === 404 && (routerModel.includes("flux-tts:free") || routerModel.includes("deepgram"))) {
             return jsonResponse({
-              detail: "OpenRouter has discontinued 'deepgram/flux-tts:free' (404 No endpoints found). Please use a Direct Deepgram API Key in Settings for official direct Deepgram synthesis, or select Fish Audio S2.1 Pro (Free)."
+              detail: "OpenRouter has discontinued 'deepgram/flux-tts:free' (404 No endpoints found). Please use a Direct Deepgram API Key in Settings for official direct Deepgram synthesis, or select Fish Audio S3 Pro / HeyGen Voice Turbo (Free)."
             }, 404);
           }
           return jsonResponse({ detail: `OpenRouter Error (${orRes.status}): ${errText}` }, orRes.status);
@@ -1318,13 +1449,26 @@ export default {
 
         let contentType = orRes.headers.get("Content-Type") || "audio/mpeg";
         let audioBytes = await orRes.arrayBuffer();
+        const head = new Uint8Array(audioBytes.slice(0, 4));
+        const startsWithRiff = head.length >= 4 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46;
+        const startsWithMp3 = (head.length >= 3 && head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) ||
+          (head.length >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
 
-        if (contentType.toLowerCase().includes("pcm") || contentType === "audio/raw") {
+        if (isHeyGen) {
+          if (startsWithRiff) {
+            contentType = "audio/wav";
+          } else if (startsWithMp3) {
+            contentType = "audio/mpeg";
+          } else {
+            audioBytes = pcmToWav(audioBytes, 44100, 1, 16);
+            contentType = "audio/wav";
+          }
+        } else if (contentType.toLowerCase().includes("pcm") || contentType === "audio/raw") {
           let rate = 24000;
           const match = contentType.match(/rate=(\d+)/);
-          if (match) rate = parseInt(match[1]);
-          else if (body.model && body.model.includes("fish")) rate = 44100;
-          audioBytes = pcmToWav(audioBytes, rate);
+          if (match) rate = parseInt(match[1], 10);
+          else if (modelLower.includes("fish")) rate = 44100;
+          audioBytes = pcmToWav(audioBytes, rate, 1, 16);
           contentType = "audio/wav";
         }
 
@@ -1355,20 +1499,19 @@ export default {
         const file = formData.get("file") || formData.get("audio");
         const prompt = formData.get("prompt") || formData.get("text");
 
-        const clientKey = extractApiKey(request) || formData.get("api_key");
-        const customGroqHeader = request.headers.get("X-Groq-Key");
-        let groqKey = (customGroqHeader ? customGroqHeader.trim() : (formData.get("groq_key") ? String(formData.get("groq_key")).trim() : "")) || env.GROQ_API_KEY;
+        const formApiKey = formData.get("api_key");
+        const clientKey = extractApiKey(request, { api_key: typeof formApiKey === "string" ? formApiKey : "" });
+        const keyCheck = await resolveClientApiKey(clientKey, secret);
+        if (!keyCheck.valid) return keyCheck.errorResponse;
 
-        if (clientKey) {
-          if (clientKey.startsWith("gsk_")) {
-            groqKey = clientKey;
-          } else if (clientKey.startsWith("vox_live_")) {
-            const check = await verifyVoxApiKey(clientKey, secret);
-            if (!check.valid) {
-              return jsonResponse({ detail: `Authentication failed: ${check.reason}` }, 401);
-            }
-          }
-        }
+        const customGroqHeader = request.headers.get("X-Groq-Key");
+        const groqKey = cleanSecret(
+          keyCheck.overrides.groqKey ||
+          customGroqHeader ||
+          (typeof formData.get("groq_key") === "string" ? formData.get("groq_key") : "") ||
+          env.GROQ_API_KEY ||
+          ""
+        );
 
         if (!groqKey) {
           return jsonResponse({ detail: "Groq API key required for alignment." }, 401);
@@ -1419,30 +1562,38 @@ export default {
         const file = formData.get("file");
         const requestedEngine = (formData.get("engine") || "whisper").toString().toLowerCase();
 
-        const clientKey = extractApiKey(request) || formData.get("api_key");
+        const formApiKey = formData.get("api_key");
+        const clientKey = extractApiKey(request, { api_key: typeof formApiKey === "string" ? formApiKey : "" });
+        const keyCheck = await resolveClientApiKey(clientKey, secret);
+        if (!keyCheck.valid) return keyCheck.errorResponse;
+
         const customGroqHeader = request.headers.get("X-Groq-Key");
         const customDgHeader = request.headers.get("X-Deepgram-Key");
-        let groqKey = (customGroqHeader ? customGroqHeader.trim() : (formData.get("groq_key") ? String(formData.get("groq_key")).trim() : "")) || env.GROQ_API_KEY;
-        let deepgramKey = (customDgHeader ? customDgHeader.trim() : (formData.get("deepgram_key") ? String(formData.get("deepgram_key")).trim() : "")) || env.DEEPGRAM_API_KEY;
-
-        if (clientKey) {
-          if (clientKey.startsWith("gsk_")) {
-            groqKey = clientKey;
-          } else if (clientKey.startsWith("dg_") || (clientKey.length === 40 && !clientKey.startsWith("vox_"))) {
-            deepgramKey = clientKey;
-          } else if (clientKey.startsWith("vox_live_")) {
-            const check = await verifyVoxApiKey(clientKey, secret);
-            if (!check.valid) {
-              return jsonResponse({ detail: `Authentication failed: ${check.reason}` }, 401);
-            }
-          }
-        }
+        const groqKey = cleanSecret(
+          keyCheck.overrides.groqKey ||
+          customGroqHeader ||
+          (typeof formData.get("groq_key") === "string" ? formData.get("groq_key") : "") ||
+          env.GROQ_API_KEY ||
+          ""
+        );
+        const deepgramKey = cleanSecret(
+          keyCheck.overrides.deepgramKey ||
+          customDgHeader ||
+          (typeof formData.get("deepgram_key") === "string" ? formData.get("deepgram_key") : "") ||
+          env.DEEPGRAM_API_KEY ||
+          ""
+        );
 
         if (!file) {
           return jsonResponse({ detail: "No audio file provided." }, 400);
         }
 
-        if (requestedEngine === "deepgram" && deepgramKey) {
+        if (requestedEngine === "deepgram") {
+          if (!deepgramKey) {
+            return jsonResponse({
+              detail: "Deepgram API key is required for Deepgram Nova-2 transcription. Please configure DEEPGRAM_API_KEY in Settings."
+            }, 400);
+          }
           const audioBuf = await file.arrayBuffer();
           const dgRes = await fetch("https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&detect_language=true", {
             method: "POST",

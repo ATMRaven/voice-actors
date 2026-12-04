@@ -6,7 +6,7 @@
   "sizeBytes": 9756473,
   "minSupportedVersionCode": 1,
   "mandatory": false,
-  "releaseNotes": "v1.2.0: Ground-up Swiss Editorial Audio Studio revamp — warm stone Light & graphite Dark themes, above-the-fold desktop Studio grid, inline Mistral emotion selector, Deepgram Nova-2 STT routing, self-contained vector icons, and responsive Android navigation.",
+  "releaseNotes": "v1.3.0: TE-01 Field Console hardware redesign, Graphite Dark Mode, persistent default TTS voice, HeyGen Voice Turbo & Fish Audio S3 Pro free models, and playback/UI fixes.",
   "publishedAt": "2026-11-27T20:55:57Z",
   "version": "1.2.0"
 }

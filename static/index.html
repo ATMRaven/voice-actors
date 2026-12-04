@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Voice Actors — Neural Audio Studio</title>
-  <meta name="description" content="Precision neural voice synthesis, speech transcription, and word-level karaoke alignment studio." />
+  <title>Voice Actors — TE-01 Field Console</title>
+  <meta name="description" content="Neural voice synthesis, transcription, and word-level alignment studio." />
 
   <!-- Synchronous Theme & Native Platform Init (Prevents FOUC) -->
   <script>
@@ -14,7 +14,7 @@
         var theme = (saved === 'dark' || saved === 'light') ? saved : 'light';
         document.documentElement.setAttribute('data-theme', theme);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#131416' : '#F3F1EC');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#151619' : '#E6E7E9');
         if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
           document.documentElement.setAttribute('data-native', 'true');
         }
@@ -22,14 +22,14 @@
     })();
   </script>
 
-  <!-- Typography: Newsreader (Editorial Display), Plus Jakarta Sans (UI), JetBrains Mono (Telemetry) -->
+  <!-- Typography: Space Grotesk (Hardware UI) + JetBrains Mono (Telemetry) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <!-- PWA & Mobile Metadata -->
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#F3F1EC" />
+  <meta name="theme-color" content="#E6E7E9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -37,796 +37,749 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-  <!-- Self-Contained Studio Stylesheets -->
+  <!-- Field Console Stylesheets -->
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="mobile.css" />
 </head>
 
 <body class="theme-light">
 
-  <!-- =====================================================================
-       1. FIXED TOP BAR
-       ===================================================================== -->
-  <header class="vx-header" id="app-header">
-    <div class="vx-header__bar">
+  <div class="console-wrap">
+    <div class="console-chassis">
+      <span class="screw screw--tl" aria-hidden="true"></span>
+      <span class="screw screw--tr" aria-hidden="true"></span>
+      <span class="screw screw--bl" aria-hidden="true"></span>
+      <span class="screw screw--br" aria-hidden="true"></span>
 
-      <!-- Brand -->
-      <div class="vx-brand">
-        <span class="vx-brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-            <path d="M3 11v2M7.5 7v10M12 4v16M16.5 8v8M21 11v2" />
-          </svg>
-        </span>
-        <div class="vx-brand__text">
-          <span class="vx-brand__name">Voice Actors</span>
-          <span class="vx-brand__sub">Made by A.T.M.R</span>
-        </div>
-      </div>
-
-      <!-- Desktop Segmented Navigation -->
-      <nav class="vx-nav" aria-label="Primary">
-        <button class="vx-nav__item" data-tab="studio" type="button" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-            <line x1="12" y1="19" x2="12" y2="23" />
-          </svg>
-          <span>Studio</span>
-        </button>
-        <button class="vx-nav__item" data-tab="transcribe" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <path d="M7 13h2l2-4 2 7 2-5 1.5 2H21" />
-          </svg>
-          <span>Transcribe</span>
-        </button>
-        <button class="vx-nav__item" data-tab="models" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12" />
-          </svg>
-          <span>Models</span>
-        </button>
-        <button class="vx-nav__item" data-tab="archive" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 4h16v4H4z" />
-            <path d="M5 8v12h14V8" />
-            <line x1="10" y1="12" x2="14" y2="12" />
-          </svg>
-          <span>Archive</span>
-        </button>
-      </nav>
-
-      <!-- Header Utility Cluster -->
-      <div class="vx-actions">
-        <div class="vx-status" id="global-status-chip" role="status" aria-live="polite">
-          <span class="vx-status__dot" id="global-status-dot"></span>
-          <span id="global-status-text">Engines Ready</span>
+      <!-- ===================================================================
+           1. CONSOLE HEADER BAR
+           =================================================================== -->
+      <header class="te-header" id="app-header">
+        <div class="te-brand">
+          <span class="te-brand__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M3 11v2M7.5 7v10M12 4v16M16.5 8v8M21 11v2" />
+            </svg>
+          </span>
+          <div class="te-brand__titles">
+            <span class="te-brand__name">VOXFLOW</span>
+            <span class="te-brand__serial">TE-01 // A.T.M.R</span>
+          </div>
         </div>
 
-        <button class="vx-iconbtn" id="btn-toggle-theme" type="button" title="Switch Light / Dark Studio Theme" aria-label="Toggle studio theme">
-          <svg class="vx-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg class="vx-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-        </button>
-
-        <button class="vx-iconbtn" id="btn-open-api" type="button" title="API Keys &amp; Integration" aria-label="Developer API">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-        </button>
-
-        <button class="vx-iconbtn" id="btn-open-settings" type="button" title="Settings &amp; Provider Keys" aria-label="Engine settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="4" y1="21" x2="4" y2="14" />
-            <line x1="4" y1="10" x2="4" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12" y2="3" />
-            <line x1="20" y1="21" x2="20" y2="16" />
-            <line x1="20" y1="12" x2="20" y2="3" />
-            <line x1="1" y1="14" x2="7" y2="14" />
-            <line x1="9" y1="8" x2="15" y2="8" />
-            <line x1="17" y1="16" x2="23" y2="16" />
-          </svg>
-        </button>
-
-        <!-- Web-only APK & PWA Install Menu (hidden natively) -->
-        <div class="vx-menu" id="get-app-menu">
-          <button class="vx-iconbtn" id="btn-get-app" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Get the Android app">
+        <nav class="vx-nav te-desktop-nav" aria-label="Primary">
+          <button class="vx-nav__item te-key is-active" data-tab="studio" type="button" aria-current="page">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+            </svg>
+            <span>01 Studio</span>
+          </button>
+          <button class="vx-nav__item te-key" data-tab="transcribe" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M7 13h2l2-4 2 7 2-5 1.5 2H21" />
+            </svg>
+            <span>02 Transcribe</span>
+          </button>
+          <button class="vx-nav__item te-key" data-tab="models" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12" />
+            </svg>
+            <span>03 Models</span>
+          </button>
+          <button class="vx-nav__item te-key" data-tab="archive" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16v4H4z" />
+              <path d="M5 8v12h14V8" />
+              <line x1="10" y1="12" x2="14" y2="12" />
+            </svg>
+            <span>04 Archive</span>
+          </button>
+        </nav>
+
+        <div class="vx-actions te-header-utils">
+          <div class="te-oled-pill vx-status" id="global-status-chip" role="status" aria-live="polite">
+            <span class="vx-status__dot led-dot led-dot--green" id="global-status-dot"></span>
+            <span id="global-status-text">Ready</span>
+          </div>
+
+          <button class="te-key te-key--icon vx-iconbtn" id="btn-theme-toggle" type="button" title="Toggle Dark / Light Chassis" aria-label="Toggle studio theme" aria-pressed="false">
+            <svg class="vx-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="vx-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
           </button>
-          <div class="vx-menu__panel" id="get-app-panel" data-open="false" role="menu" aria-label="Get the app">
-            <div class="vx-menu__title">Voice Actors for Android</div>
-            <a class="vx-menu__row" href="https://github.com/ATMRaven/voice-actors/releases/latest/download/voice-actors-latest.apk" download="voice-actors-latest.apk" target="_blank" rel="noopener" role="menuitem">
+
+          <button class="te-key te-key--icon vx-iconbtn" id="btn-open-api" type="button" title="API Keys" aria-label="Developer API">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+          </button>
+
+          <button class="te-key te-key--icon vx-iconbtn" id="btn-open-settings" type="button" title="Settings" aria-label="Engine settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          <!-- Web-only APK & PWA Install Menu -->
+          <div class="vx-menu" id="get-app-menu">
+            <button class="te-key te-key--icon vx-iconbtn" id="btn-get-app" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Android app &amp; PWA">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span>
-                Download APK
-                <span class="vx-menu__meta" id="get-app-meta">v1.2.0 · 9.3 MB</span>
-              </span>
-            </a>
-            <div class="vx-menu__sep"></div>
-            <button class="vx-menu__row" id="btn-install-pwa" type="button" role="menuitem" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="5" y="2" width="14" height="20" rx="2" />
-                <line x1="12" y1="18" x2="12.01" y2="18" />
-              </svg>
-              <span>
-                Install web app
-                <span class="vx-menu__meta">Add to home screen</span>
-              </span>
             </button>
-            <a class="vx-menu__row" href="https://github.com/ATMRaven/voice-actors/releases" target="_blank" rel="noopener" role="menuitem">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-              <span>
-                Release notes
-                <span class="vx-menu__meta">Version history &amp; checksums</span>
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- =====================================================================
-       2. PRIMARY VIEWPORT
-       ===================================================================== -->
-  <main class="vx-main">
-
-    <!-- ===================================================================
-         VIEW 1: SPEECH STUDIO (4-Zone Asymmetric Desktop / Natural Mobile Flow)
-         =================================================================== -->
-    <section class="vx-view" id="view-tts">
-      <div class="vx-studio-layout">
-
-        <!-- Zone A: Studio Heading + Pinned Voices Rail -->
-        <div class="vx-studio-head-zone">
-          <div class="vx-studio-head">
-            <div>
-              <h1 class="vx-studio-title">Speech Studio</h1>
-              <p class="vx-studio-sub">8 Neural Engines · 96 Actors · Live Sync</p>
-            </div>
-            <button class="vx-palette-trigger" id="btn-open-palette" type="button" title="Quick Voice Switcher (Ctrl+K)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <span>Quick Switch</span>
-              <kbd id="palette-kbd">Ctrl K</kbd>
-            </button>
-          </div>
-          <section id="favorites-strip" class="favorites-strip" aria-label="Pinned voices"></section>
-        </div>
-
-        <!-- Zone B: Engine Selector + Active Voice Actor Card -->
-        <div class="vx-studio-actors-zone">
-          <!-- Engine Selector -->
-          <div class="vx-engine-selector">
-            <button class="vx-engine-trigger" id="dock-model-pill" type="button" aria-haspopup="listbox" aria-expanded="false">
-              <span class="vx-engine-trigger__left">
-                <span class="vx-engine-dot" aria-hidden="true"></span>
-                <span class="vx-engine-trigger__meta">
-                  <span class="vx-engine-trigger__kicker">Active Engine</span>
-                  <span class="vx-engine-trigger__name" id="dock-model-name">Deepgram Flux</span>
-                </span>
-              </span>
-              <svg class="vx-engine-trigger__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-
-            <div class="vx-model-menu hidden" id="menu-model-select" role="listbox" aria-label="Select speech engine">
-              <div class="vx-model-menu__title">Select Speech Engine</div>
-              <button class="dropdown-item active" data-model="deepgram/flux-tts:free" type="button">
-                <div>
-                  <span class="item-name">Deepgram Flux</span>
-                  <span class="item-desc">36 Studio Voices · Broadcast Latency</span>
-                </div>
-                <span class="vx-badge-tag">36 Voices</span>
-              </button>
-              <button class="dropdown-item" data-model="cartesia/sonic-3.6" type="button">
-                <div>
-                  <span class="item-name">Cartesia Sonic 3.6</span>
-                  <span class="item-desc">Ultra Low-Latency · 90ms Realtime</span>
-                </div>
-                <span class="vx-badge-tag">90ms</span>
-              </button>
-              <button class="dropdown-item" data-model="elevenlabs/multilingual-v2" type="button">
-                <div>
-                  <span class="item-name">ElevenLabs Studio v2</span>
-                  <span class="item-desc">21 Expressive Personas</span>
-                </div>
-                <span class="vx-badge-tag">Studio</span>
-              </button>
-              <button class="dropdown-item" data-model="google/gemini-2.5-flash-tts" type="button">
-                <div>
-                  <span class="item-name">Google Gemini Audio</span>
-                  <span class="item-desc">5 Expressive AI Studio Personas</span>
-                </div>
-                <span class="vx-badge-tag">Expressive</span>
-              </button>
-              <button class="dropdown-item" data-model="groq/orpheus-english" type="button">
-                <div>
-                  <span class="item-name">Groq Orpheus (English)</span>
-                  <span class="item-desc">6 Natural English Voices · Groq LPU</span>
-                </div>
-                <span class="vx-badge-tag">LPU EN</span>
-              </button>
-              <button class="dropdown-item" data-model="groq/orpheus-arabic" type="button">
-                <div>
-                  <span class="item-name">Groq Orpheus (Saudi Arabic)</span>
-                  <span class="item-desc">6 Authentic Saudi Voices · Groq LPU</span>
-                </div>
-                <span class="vx-badge-tag">AR · SA</span>
-              </button>
-              <button class="dropdown-item" data-model="mistral/voxtral-mini-tts" type="button">
-                <div>
-                  <span class="item-name">Mistral Voxtral Mini</span>
-                  <span class="item-desc">4 Personas · 30 Emotional Shades</span>
-                </div>
-                <span class="vx-badge-tag">Emotions</span>
-              </button>
-              <button class="dropdown-item" data-model="cloudflare/melotts" type="button">
-                <div>
-                  <span class="item-name">Cloudflare MeloTTS</span>
-                  <span class="item-desc">9 Global Edge Languages</span>
-                </div>
-                <span class="vx-badge-tag">Edge AI</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Active Persona Card -->
-          <div class="vx-card vx-actor-card" id="active-persona-card">
-            <div class="vx-actor-row">
-              <div class="vx-actor-identity">
-                <div class="vx-actor-avatar" id="dock-voice-avatar">A</div>
-                <div class="vx-actor-info">
-                  <div class="vx-actor-name-line">
-                    <span class="vx-actor-name" id="dock-voice-name">Alexis</span>
-                    <svg class="vx-verified-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 2l2.39 2.38 3.36-.34.34 3.36L20.48 9.8 19.2 12l1.28 2.2-2.39 2.4-.34 3.36-3.36-.34L12 22l-2.39-2.38-3.36.34-.34-3.36L3.52 14.2 4.8 12 3.52 9.8l2.39-2.4.34-3.36 3.36.34L12 2zm-1.1 13.2l5.3-5.3-1.4-1.4-3.9 3.9-1.7-1.7-1.4 1.4 3.1 3.1z" />
-                    </svg>
-                  </div>
-                  <span class="vx-actor-meta" id="dock-voice-accent">US · Female</span>
-                </div>
-              </div>
-
-              <div class="vx-actor-actions">
-                <button class="vx-circle-btn" id="favorite-toggle" type="button" title="Pin to favorites" aria-pressed="false" aria-label="Pin voice to favorites">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                </button>
-                <button class="vx-pill-action" id="btn-dock-voice-sample" type="button" title="Audition voice sample">
-                  <span class="vx-play-icon" id="sample-icon" aria-hidden="true">
-                    <svg class="vx-icon-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
-                    <svg class="vx-icon-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
-                  </span>
-                  <span id="sample-label">Sample</span>
-                </button>
-                <button class="vx-pill-action" id="dock-voice-pill" type="button" title="Browse all 96 voices">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="17 1 21 5 17 9" />
-                    <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                    <polyline points="7 23 3 19 7 15" />
-                    <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-                  </svg>
-                  <span>Change</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Live Emotion Quick-Rack (Revealed when Mistral Voxtral is active) -->
-            <div class="vx-emotion-rack hidden" id="inline-emotion-rack">
-              <div class="vx-emotion-rack__head">
-                <span>Emotion Shade</span>
-                <span id="inline-emotion-count">8 shades</span>
-              </div>
-              <div class="vx-emotion-rack__chips" id="inline-emotion-chips"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Zone C: Script Input Canvas / Karaoke Sync Reader -->
-        <div class="vx-studio-editor-zone">
-          <div class="vx-card vx-script-card" id="textarea-stage">
-            <div class="vx-script-toolbar">
-              <div class="vx-script-label">
-                <span class="vx-eyebrow">Script Desk</span>
-                <span class="vx-tag">Text &amp; Vision</span>
-              </div>
-              <div class="vx-script-actions">
-                <button class="vx-tool-btn vx-tool-btn--accent" id="btn-scan-image" type="button" title="Scan screenshot or image to speech (Ctrl+V)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                    <line x1="7" y1="12" x2="17" y2="12" />
-                  </svg>
-                  <span>Scan</span>
-                  <span class="vx-kbd-chip">Ctrl+V</span>
-                </button>
-                <button class="vx-tool-btn" id="btn-paste" type="button" title="Paste clipboard and replace script">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                  </svg>
-                  <span>Paste</span>
-                </button>
-                <button class="vx-tool-btn" id="btn-load-file" type="button" title="Load .txt, .md, or .srt script from device">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <line x1="12" y1="18" x2="12" y2="12" />
-                    <polyline points="9 15 12 12 15 15" />
-                  </svg>
-                  <span>File</span>
-                </button>
-                <input class="hidden" id="input-script-file" type="file" accept=".txt,.md,.markdown,.csv,.srt,.vtt,text/plain,text/markdown" />
-                <button class="vx-tool-btn vx-tool-btn--ghost" id="btn-clear" type="button" title="Clear script">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                  <span>Clear</span>
-                </button>
-              </div>
-            </div>
-
-            <button class="hidden" id="btn-samples-menu" type="button"></button>
-            <div class="hidden" id="samples-popover"></div>
-
-            <textarea class="vx-textarea" id="text-input" placeholder="Type or paste text to synthesize, drop an image, or press Ctrl+V to scan a screenshot...">In the quiet corners of deep space, silence is the canvas upon which cosmic light writes its timeless symphony.</textarea>
-
-            <div class="vx-script-footer">
-              <div class="vx-metrics">
-                <span class="vx-metrics__dot" aria-hidden="true"></span>
-                <span><span id="stat-words">0</span> words · <span id="stat-chars">0</span> chars · ~<span id="stat-duration">0</span>s</span>
-              </div>
-              <span class="vx-spec-pill" title="Output sample rate">48 kHz</span>
-            </div>
-          </div>
-
-          <!-- Real-Time Interactive Reading & Karaoke Stage -->
-          <div class="vx-card vx-reader-card hidden" id="interactive-stage">
-            <div class="vx-reader-header">
-              <div class="vx-live-badge">
-                <span class="vx-live-dot" aria-hidden="true"></span>
-                <span>Karaoke Sync Stage</span>
-              </div>
-              <div class="vx-reader-actions">
-                <button class="vx-btn-stop-mini hidden" id="btn-stage-cancel" type="button" title="Stop Audio Playback">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
-                  <span>Stop</span>
-                </button>
-                <button class="vx-btn-text" id="btn-back-to-editor" type="button">Edit Script</button>
-              </div>
-              <span class="hidden" id="label-reader-toggle"></span>
-              <span class="hidden" id="interactive-status-label"></span>
-            </div>
-
-            <div class="interactive-reading-content" id="interactive-reading-body"></div>
-
-            <div class="vx-ribbon" id="continuous-timeline-ribbon">
-              <div class="vx-ribbon__track" id="ribbon-track">
-                <div class="vx-ribbon__fill" id="ribbon-progress"></div>
-                <div class="hidden" id="ribbon-playhead"></div>
-              </div>
-              <div class="vx-ribbon__meta">
-                <span id="ribbon-time-display">0:00 / 0:00</span>
-                <span id="ribbon-segments-badge">1 Sentence</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Zone D: Speed Control + Generate CTA + Audio Player Monitor -->
-        <div class="vx-studio-transport-zone">
-
-          <!-- Cadence Speed Card -->
-          <div class="vx-card vx-speed-card">
-            <div class="vx-speed-head">
-              <div>
-                <span class="vx-speed-title">Speed</span>
-                <span class="vx-speed-sub">Playback cadence</span>
-              </div>
-              <span class="vx-speed-value" id="dock-speed-label">1.0x</span>
-            </div>
-            <div class="vx-slider-track" id="dock-speed-pill">
-              <input id="slider-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Speech playback speed" />
-            </div>
-            <div class="vx-speed-presets" id="speed-snap-group">
-              <button class="vx-speed-snap" data-speed-snap="0.75" type="button">0.75x</button>
-              <button class="vx-speed-snap active" data-speed-snap="1.0" type="button">1.0x</button>
-              <button class="vx-speed-snap" data-speed-snap="1.25" type="button">1.25x</button>
-              <button class="vx-speed-snap" data-speed-snap="1.5" type="button">1.5x</button>
-            </div>
-            <div class="hidden" id="menu-speed-select">
-              <button class="speed-opt" data-speed="0.75" type="button">0.75x</button>
-              <button class="speed-opt active" data-speed="1.0" type="button">1.0x</button>
-              <button class="speed-opt" data-speed="1.25" type="button">1.25x</button>
-              <button class="speed-opt" data-speed="1.5" type="button">1.5x</button>
-              <button class="speed-opt" data-speed="2.0" type="button">2.0x</button>
-            </div>
-          </div>
-
-          <!-- Generate CTA & Progress -->
-          <div class="vx-cta-zone" id="cta-generate-zone">
-            <div id="gen-progress" aria-hidden="true">
-              <div id="gen-progress__track"><div id="gen-progress__fill"></div></div>
-              <div id="gen-progress__label">
-                <span id="gen-progress__stage">Preparing</span>
-                <span id="gen-progress__count">0 / 0</span>
-              </div>
-            </div>
-
-            <button class="vx-generate" id="btn-main-generate" type="button">
-              <span class="vx-generate__spinner" id="generate-spinner" aria-hidden="true"></span>
-              <svg id="generate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <path d="M3 12v2M7.5 8v8M12 4v16M16.5 8v8M21 12v2" />
-              </svg>
-              <span id="label-generate">Generate Speech</span>
-              <kbd class="vx-generate__kbd" id="generate-kbd" title="Keyboard shortcut">Ctrl ↵</kbd>
-            </button>
-
-            <button class="vx-btn-cancel hidden" id="btn-cancel-generate" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <rect x="9" y="9" width="6" height="6" />
-              </svg>
-              <span>Stop Audio Generation</span>
-            </button>
-
-            <div class="vx-cta-latency">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-              <span>Streaming Edge Synthesis · Instant Buffer</span>
-            </div>
-          </div>
-
-          <!-- Live Buffer Preview / Waveform Monitor -->
-          <div class="vx-card vx-player-card hidden" id="dock-player">
-            <div class="vx-player-head">
-              <div class="vx-player-badge">
-                <span class="vx-ready-dot" id="audio-ready-dot"></span>
-                <span>Audio Monitor</span>
-              </div>
-              <span class="vx-player-time" id="player-time-display">0:00 / 0:00</span>
-            </div>
-
-            <div class="vx-waveform-well" id="waveform-scrub-zone">
-              <canvas id="dock-waveform-canvas"></canvas>
-              <div class="vx-playhead" id="dock-playhead"></div>
-            </div>
-
-            <div class="vx-player-controls">
-              <div class="vx-player-btns">
-                <button class="vx-play-main" id="dock-btn-play" type="button" title="Play / Pause Synthesis">
-                  <span class="vx-play-icon" id="play-pause-icon" aria-hidden="true">
-                    <svg class="vx-icon-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
-                    <svg class="vx-icon-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
-                  </span>
-                </button>
-                <button class="vx-circle-btn" id="btn-dock-download" type="button" title="Download Audio File" aria-label="Download audio file">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                </button>
-                <button class="vx-circle-btn" id="btn-toggle-reader" type="button" title="Toggle Karaoke Sync Reader" aria-label="Toggle Karaoke Sync Reader">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="5" width="20" height="14" rx="2" />
-                    <line x1="6" y1="11" x2="12" y2="11" />
-                    <line x1="6" y1="15" x2="16" y2="15" />
-                  </svg>
-                </button>
-              </div>
-
-              <div class="vx-player-meta">
-                <span id="player-label-voice">Alexis</span>
-                <span>·</span>
-                <button class="vx-btn-text" id="btn-player-speed" type="button" title="Cycle playback speed">
-                  <span id="player-speed-text">1.0x</span>
-                </button>
-                <button class="hidden" id="btn-close-player" type="button"></button>
-                <span class="hidden" id="player-label-model"></span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         VIEW 2: TRANSCRIBE (Speech-to-Text)
-         =================================================================== -->
-    <section class="vx-view hidden" id="view-stt">
-      <div class="vx-narrow-stage">
-        <div class="vx-view-head">
-          <div>
-            <h1 class="vx-view-title">Transcribe</h1>
-            <p class="vx-view-sub">Record live audio or drop an audio file for instant neural speech recognition</p>
-          </div>
-          <div class="vx-segmented" role="tablist" aria-label="Transcription engine">
-            <button class="vx-seg-btn active" id="btn-engine-whisper" type="button">Whisper v3</button>
-            <button class="vx-seg-btn" id="btn-engine-deepgram" type="button">Deepgram</button>
-          </div>
-        </div>
-
-        <div class="vx-card vx-stt-console">
-          <div class="vx-mic-stage">
-            <div class="vx-mic-halo" id="mic-halo"></div>
-            <svg class="hidden" viewBox="0 0 100 100" aria-hidden="true"><circle id="progress-orbit" cx="50" cy="50" r="46"></circle></svg>
-            <div class="vx-mic-core">
-              <div class="vx-stt-status-row">
-                <span class="vx-stt-dot" id="recording-dot"></span>
-                <span id="stt-status-label">Ready</span>
-              </div>
-              <span class="vx-stt-timer" id="stt-timer-display">00:00</span>
-              <canvas id="stt-live-canvas" width="180" height="26"></canvas>
-            </div>
-          </div>
-
-          <div class="vx-stt-inputs">
-            <button class="vx-input-tile" id="btn-browse-file-alt" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 13v8" />
-                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
-                <path d="m8 17 4-4 4 4" />
-              </svg>
-              <span>Upload Audio File</span>
-            </button>
-            <button class="vx-input-tile" id="btn-big-record" type="button" aria-label="Record with microphone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 19v3" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <rect x="9" y="2" width="6" height="13" rx="3" />
-              </svg>
-              <span id="label-record-toggle">Record Mic</span>
-            </button>
-          </div>
-
-          <div class="vx-stt-dropzone" id="stt-dropzone">
-            <div class="vx-stt-dropzone__info">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
-              <div style="min-width:0">
-                <div class="vx-stt-file-title" id="picked-file-name">Or drop WAV, MP3, M4A, WEBM here</div>
-                <div class="vx-stt-file-sub" id="stt-hint-display">Upload audio or record with microphone</div>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-              <input class="hidden" id="input-audio-file" type="file" accept="audio/*" />
-              <button class="vx-btn-subtle" id="btn-browse-file" type="button">Browse</button>
-              <span class="hidden" id="chip-picked-file">
-                <button class="vx-circle-btn" id="btn-remove-picked" type="button" aria-label="Remove selected audio">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-              </span>
-            </div>
-          </div>
-
-          <button class="vx-btn-transcribe" id="btn-do-transcribe" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 10V5a1 1 0 0 1 1-1h3" />
-              <path d="M17 4h3a1 1 0 0 1 1 1v5" />
-              <path d="M20 14v5a1 1 0 0 1-1 1h-3" />
-              <path d="M7 20H4a1 1 0 0 1-1-1v-5" />
-              <path d="M9 12h6" />
-            </svg>
-            <span id="label-transcribe">Transcribe Audio</span>
-          </button>
-        </div>
-
-        <div class="vx-card vx-transcript-card" id="stt-result-card">
-          <div class="vx-transcript-head">
-            <span class="vx-eyebrow">Transcript Output</span>
-            <div class="vx-transcript-actions">
-              <button class="vx-btn-text" id="btn-copy-stt" type="button" disabled>Copy</button>
-              <button class="vx-btn-text" id="btn-export-stt" type="button" disabled>Export .txt</button>
-              <button class="vx-btn-text" id="btn-send-stt-to-tts" type="button" disabled>Send to Studio</button>
-            </div>
-          </div>
-          <div class="vx-transcript-body" id="stt-transcript-text">Record with your microphone or upload an audio clip, then press Transcribe Audio.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         VIEW 3: MODELS & VOICE DIRECTORY
-         =================================================================== -->
-    <section class="vx-view hidden" id="view-models">
-      <div class="vx-models-stage">
-        <div class="vx-view-head">
-          <div>
-            <h1 class="vx-view-title">Providers &amp; Voices</h1>
-            <p class="vx-view-sub">Audition acoustic engines, pin favorite actors, and manage credentials</p>
-          </div>
-          <button class="vx-btn-subtle" id="btn-open-settings-from-models" type="button">Configure API Keys</button>
-        </div>
-
-        <div class="vx-telemetry-strip">
-          <div class="vx-stat-box">
-            <div class="vx-stat-val"><span id="models-stat-connected">8</span></div>
-            <div class="vx-stat-label">Engines Connected</div>
-          </div>
-          <div class="vx-stat-box">
-            <div class="vx-stat-val">94<span class="vx-stat-unit">ms</span></div>
-            <div class="vx-stat-label">Fastest Edge</div>
-          </div>
-          <div class="vx-stat-box">
-            <div class="vx-stat-val">96<span class="vx-stat-unit">voices</span></div>
-            <div class="vx-stat-label">Studio Catalog</div>
-          </div>
-        </div>
-
-        <div class="vx-filter-tabs" role="tablist" aria-label="Filter engines">
-          <button class="models-filter-tab is-active" data-cat="all" type="button">All (8)</button>
-          <button class="models-filter-tab" data-cat="tts" type="button">Speech TTS (7)</button>
-          <button class="models-filter-tab" data-cat="stt" type="button">Transcribe STT (2)</button>
-        </div>
-
-        <div class="vx-engines-list" id="engines-cards-list"></div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         VIEW 4: ARCHIVE & AUDIO VAULT
-         =================================================================== -->
-    <section class="vx-view hidden" id="view-archive">
-      <div class="vx-archive-stage">
-        <div class="vx-view-head">
-          <div>
-            <h1 class="vx-view-title">Archive</h1>
-            <p class="vx-view-sub">Offline IndexedDB audio clips and recent studio scripts</p>
-          </div>
-          <button class="vx-btn-danger-ghost" id="btn-clear-all-lib" type="button">Clear All Clips</button>
-        </div>
-
-        <!-- Android Release Download Card (Browser Only) -->
-        <div class="vx-card vx-apk-card" id="apk-release-card">
-          <div class="vx-apk-main">
-            <div class="vx-apk-id">
-              <div class="vx-apk-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="2" width="14" height="20" rx="2" />
-                  <line x1="12" y1="18" x2="12.01" y2="18" />
-                </svg>
-              </div>
-              <div>
-                <div class="vx-apk-badges">
-                  <h3>Voice Actors for Android</h3>
-                  <span class="vx-badge-tag" id="download-version-badge">v1.2.0 Release</span>
-                  <span class="vx-tag" id="download-size-badge">9.3 MB</span>
-                </div>
-                <p class="vx-apk-desc">Official signed Android APK with edge neural streaming, hardware back navigation, and automatic in-app updates.</p>
-                <div class="vx-apk-specs">
-                  <span>com.atmr.voiceactors</span>
-                  <span>·</span>
-                  <span>Android 8.0+ (API 26+)</span>
-                  <span>·</span>
-                  <span>Signed Release APK</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="vx-apk-ctas">
-              <a class="vx-btn-primary-link" href="https://github.com/ATMRaven/voice-actors/releases/latest/download/voice-actors-latest.apk" download="voice-actors-latest.apk" target="_blank" rel="noopener">
+            <div class="vx-menu__panel" id="get-app-panel" data-open="false" role="menu" aria-label="Get the app">
+              <div class="vx-menu__title">Android APK</div>
+              <a class="vx-menu__row" href="https://github.com/ATMRaven/voice-actors/releases/latest/download/voice-actors-latest.apk" download="voice-actors-latest.apk" target="_blank" rel="noopener" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span>Download APK</span>
+                <span>
+                  Download APK
+                  <span class="vx-menu__meta" id="get-app-meta">v1.2.0 · 9.3 MB</span>
+                </span>
               </a>
-              <a class="vx-btn-outline-link" href="https://github.com/ATMRaven/voice-actors/releases/tag/v1.2.0" id="download-release-link" target="_blank" rel="noopener">
+              <button class="vx-menu__row" id="btn-install-pwa" type="button" role="menuitem" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="2" width="14" height="20" rx="2" />
+                  <line x1="12" y1="18" x2="12.01" y2="18" />
+                </svg>
+                <span>
+                  Install Web App
+                  <span class="vx-menu__meta">Add to home screen</span>
+                </span>
+              </button>
+              <a class="vx-menu__row" href="https://github.com/ATMRaven/voice-actors/releases" target="_blank" rel="noopener" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                   <polyline points="15 3 21 3 21 9" />
                   <line x1="10" y1="14" x2="21" y2="3" />
                 </svg>
-                <span>Release Notes</span>
+                <span>
+                  Releases
+                  <span class="vx-menu__meta">Checksums</span>
+                </span>
               </a>
-              <div class="vx-qr-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&amp;data=https%3A%2F%2Fgithub.com%2FATMRaven%2Fvoice-actors%2Freleases%2Flatest%2Fdownload%2Fvoice-actors-latest.apk" alt="QR code for Android APK" loading="lazy" onerror="var b=this.closest('.vx-qr-box');if(b)b.style.display='none';" />
-                <div class="vx-qr-text"><strong>Scan to Install</strong><br />Phone Camera</div>
-              </div>
             </div>
           </div>
+        </div>
+      </header>
 
-          <div class="vx-apk-checksum">
-            <span id="download-sha256-text">SHA-256: 75809d78d448f0413a1c042cf3c06c35f6156b0397128e586fffb1dcf9e55f4c</span>
-            <span>Signed &amp; Verified Release</span>
+      <!-- ===================================================================
+           2. RECESSED OLED TELEMETRY & AUDIO MONITOR (#141518)
+           =================================================================== -->
+      <section class="oled-deck scanlines" id="oled-deck" aria-label="OLED Telemetry Monitor">
+        <div class="oled-strip">
+          <div class="oled-meta">
+            <div class="oled-meta__top">
+              <span class="oled-tag oled-tag--orange" id="oled-engine-tag">DEEPGRAM FLUX</span>
+              <span class="oled-tag oled-tag--yellow vx-default-badge hidden" id="dock-voice-default-badge" title="Saved as default TTS voice">DEFAULT</span>
+              <span class="oled-tag" id="oled-state-text">IDLE · 48 KHZ</span>
+            </div>
+            <div class="oled-readout" id="oled-voice-readout">ALEXIS // US · FEMALE · 1.00x</div>
+          </div>
+
+          <button class="te-key te-key--dark vx-palette-trigger" id="btn-open-palette" type="button" title="Quick Switch (Ctrl+K)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Quick Switch</span>
+            <kbd id="palette-kbd">Ctrl K</kbd>
+          </button>
+        </div>
+
+        <!-- Expandable Audio Waveform & Transport Monitor -->
+        <div class="oled-player hidden" id="dock-player">
+          <div class="oled-player__head">
+            <div class="oled-player__status">
+              <span class="led-dot led-dot--green" id="audio-ready-dot"></span>
+              <span id="player-label-voice">Alexis</span>
+              <span class="oled-sep">·</span>
+              <span id="player-label-model"></span>
+            </div>
+            <span class="oled-player__time mono" id="player-time-display">0:00 / 0:00</span>
+          </div>
+
+          <div class="oled-bars-wrap" id="waveform-scrub-zone" title="Click to scrub">
+            <canvas id="dock-waveform-canvas"></canvas>
+            <div class="vx-playhead" id="dock-playhead"></div>
+          </div>
+
+          <div class="oled-player__controls">
+            <div class="oled-transport">
+              <button class="te-key te-key--orange te-key--icon vx-play-main" id="dock-btn-play" type="button" title="Play / Pause">
+                <span class="vx-play-icon" id="play-pause-icon" aria-hidden="true">
+                  <svg class="vx-icon-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                  <svg class="vx-icon-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+                </span>
+              </button>
+              <button class="te-key te-key--dark te-key--icon" id="btn-dock-download" type="button" title="Download Audio" aria-label="Download audio file">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </button>
+              <button class="te-key te-key--dark te-key--icon" id="btn-toggle-reader" type="button" title="Toggle Karaoke Sync" aria-label="Toggle Karaoke Sync Reader">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <line x1="6" y1="11" x2="12" y2="11" />
+                  <line x1="6" y1="15" x2="16" y2="15" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="oled-player__right">
+              <button class="te-key te-key--dark" id="btn-player-speed" type="button" title="Cycle speed">
+                <span id="player-speed-text">1.0x</span>
+              </button>
+              <button class="hidden" id="btn-close-player" type="button"></button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div class="vx-search-bar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input id="archiveSearchInput" type="text" placeholder="Search saved audio clips by script or voice..." />
-        </div>
+      <!-- ===================================================================
+           3. PRIMARY CONSOLE VIEWPORT
+           =================================================================== -->
+      <main class="vx-main">
 
-        <div class="vx-vault-progress">
-          <div class="vx-vault-progress__head">
-            <span>Audio Vault</span>
-            <span id="archive-count-label">0 Clips Saved</span>
+        <!-- =================================================================
+             VIEW 1: STUDIO
+             ================================================================= -->
+        <section class="vx-view" id="view-tts" aria-label="Speech Studio">
+          <div class="studio-head-bar">
+            <h1 class="studio-heading">Speech Studio</h1>
+            <section id="favorites-strip" class="favorites-strip" aria-label="Pinned voices"></section>
           </div>
-          <div class="vx-vault-progress__track">
-            <div class="vx-vault-progress__bar" id="archive-progress-bar"></div>
+
+          <div class="studio-grid">
+            <!-- Left Rack: M1 Script Desk & Sync Stage -->
+            <div class="rack-module vx-studio-editor-zone">
+              <div class="vx-script-card" id="textarea-stage">
+                <div class="module-head">
+                  <div class="module-title">
+                    <span class="module-index">M1</span>
+                    <span>Script</span>
+                  </div>
+                  <div class="script-tools">
+                    <button class="te-key te-key--yellow" id="btn-scan-image" type="button" title="Scan screenshot (Ctrl+V)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><line x1="7" y1="12" x2="17" y2="12" />
+                      </svg>
+                      <span>Scan</span>
+                    </button>
+                    <button class="te-key" id="btn-paste" type="button" title="Paste &amp; replace">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      </svg>
+                      <span>Paste</span>
+                    </button>
+                    <button class="te-key" id="btn-load-file" type="button" title="Load .txt, .md, .srt">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                      </svg>
+                      <span>File</span>
+                    </button>
+                    <input class="hidden" id="input-script-file" type="file" accept=".txt,.md,.markdown,.csv,.srt,.vtt,text/plain,text/markdown" />
+                    <button class="te-key" id="btn-clear" type="button" title="Clear">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>Clear</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button class="hidden" id="btn-samples-menu" type="button"></button>
+                <div class="hidden" id="samples-popover"></div>
+
+                <textarea class="te-textarea" id="text-input" placeholder="Enter script, drop an image, or press Ctrl+V...">In the quiet corners of deep space, silence is the canvas upon which cosmic light writes its timeless symphony.</textarea>
+
+                <div class="script-foot">
+                  <div class="mono metrics-line">
+                    <span class="led-dot led-dot--orange" aria-hidden="true"></span>
+                    <span><strong id="stat-words">0</strong> WORDS · <strong id="stat-chars">0</strong> CHARS · ~<strong id="stat-duration">0</strong>s</span>
+                  </div>
+                  <span class="micro-label">48 KHZ</span>
+                </div>
+              </div>
+
+              <!-- Real-Time Interactive Karaoke Stage -->
+              <div class="vx-reader-card hidden" id="interactive-stage">
+                <div class="module-head">
+                  <div class="module-title">
+                    <span class="led-dot led-dot--orange" aria-hidden="true"></span>
+                    <span>Sync Stage</span>
+                  </div>
+                  <div class="vx-reader-actions">
+                    <button class="te-key te-key--orange hidden" id="btn-stage-cancel" type="button">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+                      <span>Stop</span>
+                    </button>
+                    <button class="te-key" id="btn-back-to-editor" type="button">Edit</button>
+                  </div>
+                  <span class="hidden" id="label-reader-toggle"></span>
+                  <span class="hidden" id="interactive-status-label"></span>
+                </div>
+
+                <div class="interactive-reading-content" id="interactive-reading-body"></div>
+
+                <div class="vx-ribbon" id="continuous-timeline-ribbon">
+                  <div class="vx-ribbon__track" id="ribbon-track">
+                    <div class="vx-ribbon__fill" id="ribbon-progress"></div>
+                    <div class="hidden" id="ribbon-playhead"></div>
+                  </div>
+                  <div class="vx-ribbon__meta mono">
+                    <span id="ribbon-time-display">0:00 / 0:00</span>
+                    <span id="ribbon-segments-badge">1 Segment</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Stack: M2 Engine & Voice + M3 Cadence & Generate -->
+            <div class="rack-stack">
+
+              <!-- M2: Engine Selector & Active Voice -->
+              <div class="rack-module vx-studio-actors-zone">
+                <div class="module-head">
+                  <div class="module-title">
+                    <span class="module-index">M2</span>
+                    <span>Engine &amp; Voice</span>
+                  </div>
+                  <button class="te-key" id="dock-voice-pill" type="button" title="Browse all voices">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                    </svg>
+                    <span>Change</span>
+                  </button>
+                </div>
+
+                <!-- Engine Dropdown -->
+                <div class="vx-engine-selector">
+                  <button class="te-engine-trigger" id="dock-model-pill" type="button" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="te-engine-trigger__left">
+                      <span class="led-dot led-dot--orange" aria-hidden="true"></span>
+                      <span class="te-engine-trigger__meta">
+                        <span class="micro-label">Engine</span>
+                        <span class="te-engine-trigger__name" id="dock-model-name">Deepgram Flux</span>
+                      </span>
+                    </span>
+                    <svg class="te-engine-trigger__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+
+                  <div class="vx-model-menu hidden" id="menu-model-select" role="listbox" aria-label="Select speech engine">
+                    <button class="dropdown-item active" data-model="deepgram/flux-tts:free" type="button">
+                      <div>
+                        <span class="item-name">Deepgram Flux</span>
+                        <span class="item-desc">36 Voices</span>
+                      </div>
+                      <span class="vx-badge-tag">94ms</span>
+                    </button>
+                    <button class="dropdown-item" data-model="heygen/heygen-voice-1-turbo:free" type="button">
+                      <div>
+                        <span class="item-name">HeyGen Voice Turbo</span>
+                        <span class="item-desc">24 Voices · Free</span>
+                      </div>
+                      <span class="vx-badge-tag">44.1K</span>
+                    </button>
+                    <button class="dropdown-item" data-model="fish-audio/s3-pro:free" type="button">
+                      <div>
+                        <span class="item-name">Fish Audio S3 Pro</span>
+                        <span class="item-desc">Multilingual · Free</span>
+                      </div>
+                      <span class="vx-badge-tag">S3 Pro</span>
+                    </button>
+                    <button class="dropdown-item" data-model="fish-audio/s2.1-pro-free:free" type="button">
+                      <div>
+                        <span class="item-name">Fish Audio S2.1 Pro</span>
+                        <span class="item-desc">Expressive · Free</span>
+                      </div>
+                      <span class="vx-badge-tag">S2.1</span>
+                    </button>
+                    <button class="dropdown-item" data-model="cartesia/sonic-3.6" type="button">
+                      <div>
+                        <span class="item-name">Cartesia Sonic 3.6</span>
+                        <span class="item-desc">8 Voices · Realtime</span>
+                      </div>
+                      <span class="vx-badge-tag">90ms</span>
+                    </button>
+                    <button class="dropdown-item" data-model="elevenlabs/multilingual-v2" type="button">
+                      <div>
+                        <span class="item-name">ElevenLabs Studio v2</span>
+                        <span class="item-desc">21 Voices</span>
+                      </div>
+                      <span class="vx-badge-tag">Studio</span>
+                    </button>
+                    <button class="dropdown-item" data-model="google/gemini-2.5-flash-tts" type="button">
+                      <div>
+                        <span class="item-name">Google Gemini Audio</span>
+                        <span class="item-desc">5 Voices</span>
+                      </div>
+                      <span class="vx-badge-tag">Expressive</span>
+                    </button>
+                    <button class="dropdown-item" data-model="groq/orpheus-english" type="button">
+                      <div>
+                        <span class="item-name">Groq Orpheus EN</span>
+                        <span class="item-desc">6 English Voices</span>
+                      </div>
+                      <span class="vx-badge-tag">LPU EN</span>
+                    </button>
+                    <button class="dropdown-item" data-model="groq/orpheus-arabic" type="button">
+                      <div>
+                        <span class="item-name">Groq Orpheus AR</span>
+                        <span class="item-desc">6 Saudi Voices</span>
+                      </div>
+                      <span class="vx-badge-tag">AR · SA</span>
+                    </button>
+                    <button class="dropdown-item" data-model="mistral/voxtral-mini-tts" type="button">
+                      <div>
+                        <span class="item-name">Mistral Voxtral Mini</span>
+                        <span class="item-desc">4 Cast · 30 Shades</span>
+                      </div>
+                      <span class="vx-badge-tag">Emotions</span>
+                    </button>
+                    <button class="dropdown-item" data-model="cloudflare/melotts" type="button">
+                      <div>
+                        <span class="item-name">Cloudflare MeloTTS</span>
+                        <span class="item-desc">9 Languages</span>
+                      </div>
+                      <span class="vx-badge-tag">Edge AI</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Active Voice Slot -->
+                <div class="voice-slot" id="active-persona-card">
+                  <div class="voice-slot__id">
+                    <div class="voice-avatar" id="dock-voice-avatar">A</div>
+                    <div class="voice-slot__info">
+                      <div class="voice-slot__name" id="dock-voice-name">Alexis</div>
+                      <div class="voice-slot__meta" id="dock-voice-accent">US · Female</div>
+                    </div>
+                  </div>
+
+                  <div class="voice-slot__actions">
+                    <button class="te-key te-key--icon" id="favorite-toggle" type="button" title="Pin to favorites" aria-pressed="false" aria-label="Pin voice to favorites">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </button>
+                    <button class="te-key" id="btn-dock-voice-sample" type="button" title="Audition voice">
+                      <span class="vx-play-icon" id="sample-icon" aria-hidden="true">
+                        <svg class="vx-icon-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                        <svg class="vx-icon-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+                      </span>
+                      <span id="sample-label">Sample</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Emotion Rack (Mistral Voxtral) -->
+                <div class="emotion-matrix hidden" id="inline-emotion-rack">
+                  <div class="emotion-matrix__head">
+                    <span class="micro-label">Emotion Shade</span>
+                    <span class="micro-label" id="inline-emotion-count">8 shades</span>
+                  </div>
+                  <div class="emotion-chips" id="inline-emotion-chips"></div>
+                </div>
+              </div>
+
+              <!-- M3: Speed & Generate -->
+              <div class="rack-module vx-studio-transport-zone">
+                <div class="module-head">
+                  <div class="module-title">
+                    <span class="module-index">M3</span>
+                    <span>Cadence &amp; Run</span>
+                  </div>
+                  <span class="mono speed-readout" id="dock-speed-label">1.0x</span>
+                </div>
+
+                <div class="slider-row" id="dock-speed-pill">
+                  <span class="micro-label">0.5x</span>
+                  <input class="te-range" id="slider-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Speech playback speed" />
+                  <span class="micro-label">2.0x</span>
+                </div>
+
+                <div class="snap-row" id="speed-snap-group">
+                  <button class="te-key vx-speed-snap" data-speed-snap="0.75" type="button">0.75x</button>
+                  <button class="te-key vx-speed-snap active" data-speed-snap="1.0" type="button">1.0x</button>
+                  <button class="te-key vx-speed-snap" data-speed-snap="1.25" type="button">1.25x</button>
+                  <button class="te-key vx-speed-snap" data-speed-snap="1.5" type="button">1.5x</button>
+                </div>
+
+                <div class="hidden" id="menu-speed-select">
+                  <button class="speed-opt" data-speed="0.75" type="button">0.75x</button>
+                  <button class="speed-opt active" data-speed="1.0" type="button">1.0x</button>
+                  <button class="speed-opt" data-speed="1.25" type="button">1.25x</button>
+                  <button class="speed-opt" data-speed="1.5" type="button">1.5x</button>
+                  <button class="speed-opt" data-speed="2.0" type="button">2.0x</button>
+                </div>
+
+                <div class="vx-cta-zone" id="cta-generate-zone">
+                  <div id="gen-progress" aria-hidden="true">
+                    <div id="gen-progress__track"><div id="gen-progress__fill"></div></div>
+                    <div id="gen-progress__label">
+                      <span id="gen-progress__stage">Preparing</span>
+                      <span id="gen-progress__count">0 / 0</span>
+                    </div>
+                  </div>
+
+                  <button class="te-key te-key--orange vx-generate" id="btn-main-generate" type="button">
+                    <span class="vx-generate__spinner" id="generate-spinner" aria-hidden="true"></span>
+                    <svg id="generate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M3 12v2M7.5 8v8M12 4v16M16.5 8v8M21 12v2" />
+                    </svg>
+                    <span id="label-generate">Generate Speech</span>
+                    <kbd class="vx-generate__kbd" id="generate-kbd" title="Shortcut">Ctrl ↵</kbd>
+                  </button>
+
+                  <button class="te-key vx-btn-cancel hidden" id="btn-cancel-generate" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" />
+                    </svg>
+                    <span>Stop</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
           </div>
-        </div>
+        </section>
 
-        <section id="vault-list" class="vault-list" aria-label="Audio vault"></section>
+        <!-- =================================================================
+             VIEW 2: TRANSCRIBE (STT)
+             ================================================================= -->
+        <section class="vx-view hidden" id="view-stt" aria-label="Transcribe">
+          <div class="vx-narrow-stage">
+            <div class="rack-module">
+              <div class="module-head">
+                <div class="module-title">
+                  <span class="module-index">T1</span>
+                  <span>Transcribe</span>
+                </div>
+                <div class="vx-segmented" role="tablist" aria-label="Transcription engine">
+                  <button class="te-key vx-seg-btn active" id="btn-engine-whisper" type="button">Whisper v3</button>
+                  <button class="te-key vx-seg-btn" id="btn-engine-deepgram" type="button">Deepgram</button>
+                </div>
+              </div>
 
-        <div class="vx-section-divider">
-          <h2 class="vx-eyebrow">Recent Scripts</h2>
-          <div class="vx-section-divider__line"></div>
-        </div>
+              <div class="stt-oled-monitor">
+                <div class="vx-mic-halo" id="mic-halo"></div>
+                <svg class="hidden" viewBox="0 0 100 100" aria-hidden="true"><circle id="progress-orbit" cx="50" cy="50" r="46"></circle></svg>
+                <div class="stt-oled-row">
+                  <div class="vx-stt-status-row">
+                    <span class="led-dot" id="recording-dot"></span>
+                    <span id="stt-status-label">Ready</span>
+                  </div>
+                  <span class="vx-stt-timer mono" id="stt-timer-display">00:00</span>
+                </div>
+                <canvas id="stt-live-canvas" width="260" height="32"></canvas>
+              </div>
 
-        <div class="vx-history-list" id="library-items-list"></div>
-      </div>
-    </section>
+              <div class="vx-stt-inputs">
+                <button class="te-key" id="btn-browse-file-alt" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 13v8" /><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="m8 17 4-4 4 4" />
+                  </svg>
+                  <span>Upload Audio</span>
+                </button>
+                <button class="te-key te-key--orange" id="btn-big-record" type="button" aria-label="Record with microphone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" />
+                  </svg>
+                  <span id="label-record-toggle">Record Mic</span>
+                </button>
+              </div>
 
-  </main>
+              <div class="vx-stt-dropzone" id="stt-dropzone">
+                <div class="vx-stt-dropzone__info">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <div style="min-width:0">
+                    <div class="vx-stt-file-title" id="picked-file-name">Drop WAV, MP3, M4A, WEBM</div>
+                    <div class="vx-stt-file-sub" id="stt-hint-display">Upload or record audio</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                  <input class="hidden" id="input-audio-file" type="file" accept="audio/*" />
+                  <button class="te-key" id="btn-browse-file" type="button">Browse</button>
+                  <span class="hidden" id="chip-picked-file">
+                    <button class="te-key te-key--icon" id="btn-remove-picked" type="button" aria-label="Remove audio">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </span>
+                </div>
+              </div>
+
+              <button class="te-key te-key--yellow vx-btn-transcribe" id="btn-do-transcribe" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 10V5a1 1 0 0 1 1-1h3" /><path d="M17 4h3a1 1 0 0 1 1 1v5" /><path d="M20 14v5a1 1 0 0 1-1 1h-3" /><path d="M7 20H4a1 1 0 0 1-1-1v-5" /><path d="M9 12h6" />
+                </svg>
+                <span id="label-transcribe">Transcribe Audio</span>
+              </button>
+            </div>
+
+            <div class="rack-module vx-transcript-card" id="stt-result-card">
+              <div class="module-head">
+                <div class="module-title">
+                  <span class="module-index">T2</span>
+                  <span>Transcript</span>
+                </div>
+                <div class="vx-transcript-actions">
+                  <button class="te-key" id="btn-copy-stt" type="button" disabled>Copy</button>
+                  <button class="te-key" id="btn-export-stt" type="button" disabled>.TXT</button>
+                  <button class="te-key te-key--orange" id="btn-send-stt-to-tts" type="button" disabled>To Studio</button>
+                </div>
+              </div>
+              <div class="vx-transcript-body" id="stt-transcript-text">No transcript yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 3: MODELS & VOICES
+             ================================================================= -->
+        <section class="vx-view hidden" id="view-models" aria-label="Models and Voices">
+          <div class="rack-module">
+            <div class="module-head">
+              <div class="module-title">
+                <span class="module-index">V1</span>
+                <span>Providers &amp; Voices</span>
+              </div>
+              <button class="te-key" id="btn-open-settings-from-models" type="button">API Keys</button>
+            </div>
+
+            <div class="vx-telemetry-strip">
+              <div class="vx-stat-box">
+                <div class="vx-stat-val mono"><span id="models-stat-connected">9</span></div>
+                <div class="micro-label">Engines</div>
+              </div>
+              <div class="vx-stat-box">
+                <div class="vx-stat-val mono">90<span class="vx-stat-unit">ms</span></div>
+                <div class="micro-label">Fastest Edge</div>
+              </div>
+              <div class="vx-stat-box">
+                <div class="vx-stat-val mono">121<span class="vx-stat-unit">+</span></div>
+                <div class="micro-label">Voices</div>
+              </div>
+            </div>
+
+            <div class="vx-filter-tabs" role="tablist" aria-label="Filter engines">
+              <button class="te-key models-filter-tab is-active" data-cat="all" type="button">All (10)</button>
+              <button class="te-key models-filter-tab" data-cat="tts" type="button">Speech TTS (9)</button>
+              <button class="te-key models-filter-tab" data-cat="stt" type="button">Transcribe STT (2)</button>
+            </div>
+
+            <div class="vx-engines-list" id="engines-cards-list"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 4: ARCHIVE
+             ================================================================= -->
+        <section class="vx-view hidden" id="view-archive" aria-label="Archive">
+          <div class="rack-module">
+            <div class="module-head">
+              <div class="module-title">
+                <span class="module-index">R1</span>
+                <span>Audio Vault</span>
+              </div>
+              <button class="te-key" id="btn-clear-all-lib" type="button">Clear All</button>
+            </div>
+
+            <div class="vx-apk-card" id="apk-release-card">
+              <div class="vx-apk-main">
+                <div class="vx-apk-id">
+                  <div class="vx-apk-badges">
+                    <strong>Android APK</strong>
+                    <span class="vx-badge-tag" id="download-version-badge">v1.2.0</span>
+                    <span class="vx-tag" id="download-size-badge">9.3 MB</span>
+                  </div>
+                  <div class="vx-apk-specs mono">
+                    <span id="download-sha256-text">SHA-256: 75809d78d448f0413a1c042cf3c06c35f6156b0397128e586fffb1dcf9e55f4c</span>
+                  </div>
+                </div>
+                <div class="vx-apk-ctas">
+                  <a class="te-key te-key--orange" href="https://github.com/ATMRaven/voice-actors/releases/latest/download/voice-actors-latest.apk" download="voice-actors-latest.apk" target="_blank" rel="noopener">Download APK</a>
+                  <a class="te-key" href="https://github.com/ATMRaven/voice-actors/releases/tag/v1.2.0" id="download-release-link" target="_blank" rel="noopener">Releases</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="vx-search-bar">
+              <input class="te-input" id="archiveSearchInput" type="text" placeholder="Search saved clips..." aria-label="Search archive" />
+            </div>
+
+            <div class="vx-vault-progress">
+              <div class="vx-vault-progress__head mono">
+                <span>Vault</span>
+                <span id="archive-count-label">0 Clips Saved</span>
+              </div>
+              <div class="vx-vault-progress__track">
+                <div class="vx-vault-progress__bar" id="archive-progress-bar"></div>
+              </div>
+            </div>
+
+            <section id="vault-list" class="vault-list" aria-label="Audio vault"></section>
+
+            <div class="vx-section-divider">
+              <h2 class="micro-label">Recent Scripts</h2>
+              <div class="vx-section-divider__line"></div>
+            </div>
+
+            <div class="vx-history-list" id="library-items-list"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
 
   <!-- =====================================================================
-       3. MOBILE FLUSH BOTTOM TAB BAR
+       MOBILE STICKY BOTTOM MECHANICAL KEY DOCK
        ===================================================================== -->
   <div class="vx-dock" id="main-dock">
     <nav class="vx-dock__nav" aria-label="Primary">
       <button class="vx-dock__btn dock-tab-btn active" data-tab="studio" type="button" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-          <line x1="12" y1="19" x2="12" y2="23" />
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" />
         </svg>
         <span class="vx-dock__label">Studio</span>
       </button>
       <button class="vx-dock__btn dock-tab-btn" data-tab="transcribe" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <path d="M7 13h2l2-4 2 7 2-5 1.5 2H21" />
+          <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 13h2l2-4 2 7 2-5 1.5 2H21" />
         </svg>
         <span class="vx-dock__label">Transcribe</span>
       </button>
       <button class="vx-dock__btn dock-tab-btn" data-tab="models" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12" />
+          <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12" />
         </svg>
         <span class="vx-dock__label">Models</span>
       </button>
       <button class="vx-dock__btn dock-tab-btn" data-tab="archive" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 4h16v4H4z" />
-          <path d="M5 8v12h14V8" />
-          <line x1="10" y1="12" x2="14" y2="12" />
+          <path d="M4 4h16v4H4z" /><path d="M5 8v12h14V8" /><line x1="10" y1="12" x2="14" y2="12" />
         </svg>
         <span class="vx-dock__label">Archive</span>
       </button>
@@ -834,7 +787,7 @@
   </div>
 
   <!-- =====================================================================
-       4. VOICE SELECTION CATALOG MODAL / BOTTOM SHEET
+       VOICE SELECTION BOTTOM SHEET / MODAL
        ===================================================================== -->
   <div class="vx-backdrop hidden" id="voice-drawer-backdrop">
     <div class="vx-modal vx-modal--wide" id="voice-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title-text">
@@ -842,31 +795,29 @@
       <div class="vx-modal__head">
         <div class="vx-modal__title-wrap">
           <h3 class="vx-modal__title" id="drawer-title-text">Select Voice</h3>
-          <span class="vx-tag" id="drawer-voice-count">96</span>
+          <span class="vx-tag" id="drawer-voice-count">121</span>
           <span class="vx-badge-tag" id="drawer-provider-badge">Deepgram</span>
         </div>
-        <button class="vx-circle-btn" id="btn-close-voice-drawer" type="button" aria-label="Close voice selection">
+        <button class="te-key te-key--icon" id="btn-close-voice-drawer" type="button" aria-label="Close voice selection">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
       <div class="drawer-provider-tabs" id="drawer-provider-tabs">
-        <button class="provider-tab-btn active" data-provider="deepgram" type="button">Deepgram (36)</button>
-        <button class="provider-tab-btn" data-provider="mistral" type="button">Mistral (4)</button>
-        <button class="provider-tab-btn" data-provider="elevenlabs" type="button">ElevenLabs (21)</button>
-        <button class="provider-tab-btn" data-provider="cartesia" type="button">Cartesia (8)</button>
-        <button class="provider-tab-btn" data-provider="gemini" type="button">Gemini (5)</button>
-        <button class="provider-tab-btn" data-provider="groq" type="button">Groq Orpheus (12)</button>
-        <button class="provider-tab-btn" data-provider="cloudflare" type="button">Cloudflare (9)</button>
+        <button class="te-key provider-tab-btn active" data-provider="deepgram" type="button">Deepgram (36)</button>
+        <button class="te-key provider-tab-btn" data-provider="heygen" type="button">HeyGen (24)</button>
+        <button class="te-key provider-tab-btn" data-provider="fish" type="button">Fish Audio (2)</button>
+        <button class="te-key provider-tab-btn" data-provider="mistral" type="button">Mistral (4)</button>
+        <button class="te-key provider-tab-btn" data-provider="elevenlabs" type="button">ElevenLabs (21)</button>
+        <button class="te-key provider-tab-btn" data-provider="cartesia" type="button">Cartesia (8)</button>
+        <button class="te-key provider-tab-btn" data-provider="gemini" type="button">Gemini (5)</button>
+        <button class="te-key provider-tab-btn" data-provider="groq" type="button">Groq Orpheus (12)</button>
+        <button class="te-key provider-tab-btn" data-provider="cloudflare" type="button">Cloudflare (9)</button>
       </div>
 
       <div class="vx-drawer-controls">
         <div class="vx-drawer-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input id="voice-search-field" type="text" placeholder="Search voice actors, accents, tones..." />
+          <input class="te-input" id="voice-search-field" type="text" placeholder="Search voice, accent, tone..." />
         </div>
         <div class="drawer-filters" id="drawer-filters">
           <button class="filter-pill active" data-filter="all" type="button">All</button>
@@ -882,7 +833,7 @@
   </div>
 
   <!-- =====================================================================
-       5. ENGINE SETTINGS & KEYS MODAL
+       SETTINGS & KEYS MODAL
        ===================================================================== -->
   <div class="vx-backdrop hidden" id="settings-modal-backdrop">
     <div class="vx-modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
@@ -890,9 +841,9 @@
       <div class="vx-modal__head">
         <div>
           <h3 class="vx-modal__title">Settings</h3>
-          <p class="vx-modal__sub">Appearance, Playback &amp; Provider Keys</p>
+          <p class="micro-label">Theme, Playback &amp; Keys</p>
         </div>
-        <button class="vx-circle-btn" id="btn-close-settings-modal" type="button" aria-label="Close settings">
+        <button class="te-key te-key--icon" id="btn-close-settings-modal" type="button" aria-label="Close settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -900,16 +851,16 @@
       <div class="vx-modal__body settings-modal__body">
         <div class="vx-setting-box">
           <div>
-            <span class="vx-setting-box__title">Studio Theme</span>
-            <span class="vx-setting-box__desc" id="settings-theme-desc">Warm Paper Light</span>
+            <span class="vx-setting-box__title">Chassis Theme</span>
+            <span class="vx-setting-box__desc" id="settings-theme-desc">Anodized Aluminum Light</span>
           </div>
-          <button class="vx-btn-subtle" id="btn-settings-theme" type="button">Switch to Dark</button>
+          <button class="te-key" id="btn-settings-theme" type="button">Dark Chassis</button>
         </div>
 
         <label class="vx-setting-box">
           <div>
-            <span class="vx-setting-box__title">Auto-Play Audio</span>
-            <span class="vx-setting-box__desc">Start playback immediately when buffer opens</span>
+            <span class="vx-setting-box__title">Auto-Play</span>
+            <span class="vx-setting-box__desc">Play immediately when ready</span>
           </div>
           <span class="vx-switch">
             <input id="toggle-autoplay" type="checkbox" checked />
@@ -922,8 +873,8 @@
         <details class="vx-accordion" id="settings-keys-accordion">
           <summary>
             <div>
-              <span class="vx-setting-box__title">Custom API Keys</span>
-              <span class="vx-setting-box__desc">Server keys active · Optional per-provider overrides</span>
+              <span class="vx-setting-box__title">API Keys</span>
+              <span class="vx-setting-box__desc">Optional provider overrides</span>
             </div>
             <svg class="vx-accordion__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
@@ -932,60 +883,60 @@
 
           <div class="vx-accordion__body">
             <div class="vx-field">
-              <div class="vx-field__head"><span>ElevenLabs API Key</span><span class="status-pill" id="pill-status-elevenlabs">Server Active</span></div>
-              <input class="vx-input" id="input-key-elevenlabs" type="password" placeholder="sk_... (Optional custom key)" />
+              <div class="vx-field__head"><span>OpenRouter Key (HeyGen &amp; Fish)</span><span class="status-pill" id="pill-status-openrouter">Server Active</span></div>
+              <input class="te-input" id="input-key-openrouter" type="password" placeholder="sk-or-... (Optional)" />
             </div>
             <div class="vx-field">
-              <div class="vx-field__head"><span>Cartesia API Key</span><span class="status-pill" id="pill-status-cartesia">Server Active</span></div>
-              <input class="vx-input" id="input-key-cartesia" type="password" placeholder="sk_car_... (Optional custom key)" />
+              <div class="vx-field__head"><span>Deepgram Key</span><span class="status-pill" id="pill-status-deepgram">Server Active</span></div>
+              <input class="te-input" id="input-key-deepgram" type="password" placeholder="Optional" />
             </div>
             <div class="vx-field">
-              <div class="vx-field__head"><span>Google Gemini API Key</span><span class="status-pill" id="pill-status-gemini">Server Active</span></div>
-              <input class="vx-input" id="input-key-gemini" type="password" placeholder="AIzaSy... (Optional custom key)" />
+              <div class="vx-field__head"><span>Mistral Key</span><span class="status-pill" id="pill-status-mistral">Server Active</span></div>
+              <input class="te-input" id="input-key-mistral" type="password" placeholder="Optional" />
             </div>
             <div class="vx-field">
-              <div class="vx-field__head"><span>Groq API Key (Orpheus &amp; Whisper)</span><span class="status-pill" id="pill-status-groq">Server Active</span></div>
-              <input class="vx-input" id="input-key-groq" type="password" placeholder="gsk_... (Optional custom key)" />
+              <div class="vx-field__head"><span>ElevenLabs Key</span><span class="status-pill" id="pill-status-elevenlabs">Server Active</span></div>
+              <input class="te-input" id="input-key-elevenlabs" type="password" placeholder="sk_... (Optional)" />
             </div>
             <div class="vx-field">
-              <div class="vx-field__head"><span>Deepgram API Key</span><span class="status-pill" id="pill-status-deepgram">Server Active</span></div>
-              <input class="vx-input" id="input-key-deepgram" type="password" placeholder="Optional custom key" />
+              <div class="vx-field__head"><span>Cartesia Key</span><span class="status-pill" id="pill-status-cartesia">Server Active</span></div>
+              <input class="te-input" id="input-key-cartesia" type="password" placeholder="sk_car_... (Optional)" />
             </div>
             <div class="vx-field">
-              <div class="vx-field__head"><span>Mistral AI Key</span><span class="status-pill" id="pill-status-mistral">Server Active</span></div>
-              <input class="vx-input" id="input-key-mistral" type="password" placeholder="Optional custom key" />
+              <div class="vx-field__head"><span>Gemini Key</span><span class="status-pill" id="pill-status-gemini">Server Active</span></div>
+              <input class="te-input" id="input-key-gemini" type="password" placeholder="AIzaSy... (Optional)" />
+            </div>
+            <div class="vx-field">
+              <div class="vx-field__head"><span>Groq Key</span><span class="status-pill" id="pill-status-groq">Server Active</span></div>
+              <input class="te-input" id="input-key-groq" type="password" placeholder="gsk_... (Optional)" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <div class="vx-field">
-                <div class="vx-field__head"><span>Cloudflare Token</span></div>
-                <input class="vx-input" id="input-key-cf-token" type="password" placeholder="Optional" />
+                <div class="vx-field__head"><span>CF Token</span></div>
+                <input class="te-input" id="input-key-cf-token" type="password" placeholder="Optional" />
               </div>
               <div class="vx-field">
-                <div class="vx-field__head"><span>Account ID</span></div>
-                <input class="vx-input" id="input-key-cf-account" type="text" placeholder="Optional" />
+                <div class="vx-field__head"><span>CF Account</span></div>
+                <input class="te-input" id="input-key-cf-account" type="text" placeholder="Optional" />
               </div>
             </div>
-            <div class="hidden">
-              <input id="input-key-openrouter" type="password" />
-              <span id="pill-status-openrouter"></span>
-              <span id="pill-status-cloudflare"></span>
-            </div>
+            <span class="hidden" id="pill-status-cloudflare"></span>
           </div>
         </details>
       </div>
 
       <div class="vx-modal__foot settings-modal__footer">
-        <button class="vx-btn-subtle" id="btn-copy-diag" type="button" title="Copy diagnostic log">Diagnostics</button>
+        <button class="te-key" id="btn-copy-diag" type="button">Diagnostics</button>
         <div style="display:flex;gap:8px">
-          <button class="vx-btn-subtle" id="btn-reset-default-keys" type="button">Reset</button>
-          <button class="vx-btn-solid" id="btn-save-custom-keys" type="button">Save</button>
+          <button class="te-key" id="btn-reset-default-keys" type="button">Reset</button>
+          <button class="te-key te-key--orange" id="btn-save-custom-keys" type="button">Save</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       6. DEVELOPER API MODAL
+       DEVELOPER API MODAL
        ===================================================================== -->
   <div class="vx-backdrop hidden" id="api-modal-backdrop">
     <div class="vx-modal" id="api-modal" role="dialog" aria-modal="true" aria-label="Developer API">
@@ -993,34 +944,30 @@
       <div class="vx-modal__head">
         <div>
           <h3 class="vx-modal__title">Developer API</h3>
-          <p class="vx-modal__sub">Agent Keys &amp; REST Endpoints</p>
+          <p class="micro-label">Tokens &amp; REST</p>
         </div>
-        <button class="vx-circle-btn" id="btn-close-api-modal" type="button" aria-label="Close API modal">
+        <button class="te-key te-key--icon" id="btn-close-api-modal" type="button" aria-label="Close API modal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
       <div class="vx-modal__body">
-        <p style="font-size:0.84rem;color:var(--text-secondary)">
-          Generate signed API tokens to connect autonomous coding agents, CLI tools, or external apps to Voice Actors.
-        </p>
-
         <div class="vx-api-row">
-          <input class="vx-input" id="input-api-key-name" type="text" placeholder="Key label (e.g. Cursor Agent)" />
-          <button class="vx-btn-solid" id="btn-generate-api-key" type="button">Generate</button>
+          <input class="te-input" id="input-api-key-name" type="text" placeholder="Key label" />
+          <button class="te-key te-key--yellow" id="btn-generate-api-key" type="button">Generate</button>
         </div>
 
         <div class="vx-api-token-box hidden" id="api-key-display-area">
-          <span class="vx-eyebrow">Your API Token</span>
-          <code id="display-api-key" style="font-family:var(--font-code);font-size:0.78rem;word-break:break-all;color:var(--status-ready);user-select:all"></code>
-          <div style="display:flex;gap:12px">
-            <button class="vx-btn-text" id="btn-copy-api-key" type="button">Copy Key</button>
-            <button class="vx-btn-text" id="btn-revoke-api-key" type="button" style="color:var(--danger)">Clear Key</button>
+          <span class="micro-label">API Token</span>
+          <code id="display-api-key" class="mono"></code>
+          <div style="display:flex;gap:10px">
+            <button class="te-key" id="btn-copy-api-key" type="button">Copy</button>
+            <button class="te-key" id="btn-revoke-api-key" type="button">Clear</button>
           </div>
         </div>
 
         <div class="vx-field">
-          <span class="vx-eyebrow">Sample cURL Request</span>
+          <span class="micro-label">cURL</span>
           <pre class="vx-code-pre" id="api-sample-curl">curl -X POST https://voxflow-809.pages.dev/api/tts \
   -H "Content-Type: application/json" \
   -d '{"text": "Hello from Voice Actors", "voice": "flux-alexis-en"}' \
@@ -1029,23 +976,23 @@
       </div>
 
       <div class="vx-modal__foot" style="justify-content:flex-end">
-        <button class="vx-btn-solid" id="btn-close-api-modal-done" type="button">Done</button>
+        <button class="te-key te-key--orange" id="btn-close-api-modal-done" type="button">Done</button>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       7. SCREENSHOT TO SPEECH VISION MODAL
+       SCREENSHOT TO SPEECH MODAL
        ===================================================================== -->
   <div class="vx-backdrop hidden" id="modal-screenshot-scan" role="dialog" aria-modal="true" aria-label="Screenshot to Speech Scanner">
     <div class="vx-modal">
       <div class="vx-drag-pill" aria-hidden="true"></div>
       <div class="vx-modal__head">
         <div>
-          <h3 class="vx-modal__title">Screenshot to Speech</h3>
-          <p class="vx-modal__sub">Extract clean text, summary, or error digest</p>
+          <h3 class="vx-modal__title">Scan OCR</h3>
+          <p class="micro-label">Extract text from image</p>
         </div>
-        <button class="vx-circle-btn" id="btn-close-screenshot-modal" type="button" aria-label="Close modal">
+        <button class="te-key te-key--icon" id="btn-close-screenshot-modal" type="button" aria-label="Close modal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -1054,51 +1001,30 @@
         <div class="vx-scan-drop" id="screenshot-dropzone">
           <input type="file" id="screenshot-file-input" accept="image/*" />
           <div id="screenshot-drop-prompt" style="display:flex;flex-direction:column;align-items:center;gap:8px">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="color:var(--accent-signal)">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
             </svg>
-            <p style="font-size:0.86rem;font-weight:600">Drop screenshot, tap to upload, or paste (Ctrl+V)</p>
-            <p style="font-size:0.74rem;color:var(--text-secondary)">Filters out status bars, notches, battery icons, and ads</p>
+            <p style="font-size:0.86rem;font-weight:600">Drop, upload, or paste (Ctrl+V)</p>
           </div>
           <div class="hidden" id="screenshot-preview-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px">
-            <img id="screenshot-preview-img" src="" alt="Screenshot preview" style="max-height:190px;border-radius:10px;object-fit:contain;border:1px solid var(--border-subtle)" />
-            <button type="button" class="vx-btn-text" id="btn-remove-screenshot" style="color:var(--danger)">Remove Image</button>
+            <img id="screenshot-preview-img" alt="Screenshot preview" style="max-height:190px;border-radius:8px;object-fit:contain;border:1px solid var(--chassis-border)" />
+            <button type="button" class="te-key" id="btn-remove-screenshot">Remove</button>
           </div>
         </div>
 
         <div class="vx-field">
-          <span class="vx-eyebrow">Extraction Mode</span>
+          <span class="micro-label">Mode</span>
           <div class="vx-scan-modes" id="screenshot-mode-selector">
-            <label class="mode-chip is-selected" data-mode="clean">
+            <label class="mode-chip te-key is-selected" data-mode="clean">
               <input type="radio" name="extract-mode" value="clean" class="hidden" checked />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-              </svg>
               <span>Clean Text</span>
             </label>
-            <label class="mode-chip" data-mode="summary">
+            <label class="mode-chip te-key" data-mode="summary">
               <input type="radio" name="extract-mode" value="summary" class="hidden" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <line x1="8" y1="6" x2="21" y2="6" />
-                <line x1="8" y1="12" x2="21" y2="12" />
-                <line x1="8" y1="18" x2="21" y2="18" />
-                <line x1="3" y1="6" x2="3.01" y2="6" />
-                <line x1="3" y1="12" x2="3.01" y2="12" />
-                <line x1="3" y1="18" x2="3.01" y2="18" />
-              </svg>
               <span>Summary</span>
             </label>
-            <label class="mode-chip" data-mode="devlog">
+            <label class="mode-chip te-key" data-mode="devlog">
               <input type="radio" name="extract-mode" value="devlog" class="hidden" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polyline points="4 17 10 11 4 5" />
-                <line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
               <span>Dev Log</span>
             </label>
           </div>
@@ -1106,16 +1032,12 @@
       </div>
 
       <div class="vx-modal__foot">
-        <button class="vx-btn-subtle" id="btn-cancel-screenshot" type="button">Cancel</button>
-        <button class="vx-btn-solid" id="btn-extract-screenshot" type="button" disabled style="display:inline-flex;align-items:center;gap:8px">
+        <button class="te-key" id="btn-cancel-screenshot" type="button">Cancel</button>
+        <button class="te-key te-key--orange" id="btn-extract-screenshot" type="button" disabled>
           <svg id="extract-spinner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-            <line x1="7" y1="12" x2="17" y2="12" />
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><line x1="7" y1="12" x2="17" y2="12" />
           </svg>
-          <span id="label-extract-btn">Extract &amp; Insert</span>
+          <span id="label-extract-btn">Extract</span>
         </button>
       </div>
     </div>
@@ -1132,7 +1054,7 @@
   <div id="command-palette" class="command-palette" role="dialog" aria-modal="true" aria-label="Voice palette" hidden>
     <div class="command-palette-panel">
       <label class="visually-hidden" for="palette-input">Search voices</label>
-      <input id="palette-input" class="palette-input" type="search" placeholder="Search 96 voices by name or language..." autocomplete="off" />
+      <input id="palette-input" class="te-input palette-input" type="search" placeholder="Search voices..." autocomplete="off" />
       <div id="palette-list" class="palette-list"></div>
     </div>
   </div>

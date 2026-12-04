@@ -66,6 +66,16 @@ export async function renderVault(container) {
   if (token !== renderToken) return;
   container.innerHTML = '';
 
+  const vaultCountLabel = document.getElementById('archive-count-label');
+  if (vaultCountLabel) {
+    vaultCountLabel.textContent = `${items.length} ${items.length === 1 ? 'Clip' : 'Clips'} Saved`;
+  }
+  const vaultProgressBar = document.getElementById('archive-progress-bar');
+  if (vaultProgressBar) {
+    const pct = items.length === 0 ? 0 : Math.min(100, Math.max(6, Math.round((items.length / 30) * 100)));
+    vaultProgressBar.style.width = `${pct}%`;
+  }
+
   if (items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'vault-empty';
@@ -187,10 +197,18 @@ export async function download(id) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function togglePlayPause() {
+export async function togglePlayPause() {
   if (!currentAudio) return;
-  if (currentAudio.paused) currentAudio.play();
-  else currentAudio.pause();
+  if (currentAudio.paused) {
+    if (typeof window !== 'undefined' && window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
+      window.__VOX_BRIDGE.pauseMainPlayer();
+    }
+    try {
+      await currentAudio.play();
+    } catch (_) {}
+  } else {
+    currentAudio.pause();
+  }
   syncVaultPlayButtons();
   notify();
 }

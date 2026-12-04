@@ -7,6 +7,8 @@ import time
 import hmac
 import hashlib
 import base64
+import binascii
+import asyncio
 import secrets
 import logging
 from pathlib import Path
@@ -146,6 +148,37 @@ FISH_VOICES = [
     {"id": "alloy", "name": "S2.1 Multi-Voice", "gender": "Adaptive", "accent": "Multilingual Neural", "tone": "Expressive & High Fidelity", "recommended": True}
 ]
 
+FISH_S3_VOICES = [
+    {"id": "alloy", "name": "S3 Pro Multi-Voice", "gender": "Adaptive", "accent": "Multilingual Neural", "tone": "Flagship Expressive & Speed Control", "provider": "Fish Audio", "recommended": True}
+]
+
+HEYGEN_VOICES = [
+    {"id": "nadine", "name": "Nadine", "gender": "Female", "accent": "Natural Studio", "tone": "Warm & Clear", "provider": "HeyGen", "recommended": True},
+    {"id": "tabitha", "name": "Tabitha", "gender": "Female", "accent": "Natural Studio", "tone": "Bright & Expressive", "provider": "HeyGen", "recommended": True},
+    {"id": "bram", "name": "Bram", "gender": "Male", "accent": "Natural Studio", "tone": "Grounded & Calm", "provider": "HeyGen", "recommended": True},
+    {"id": "gareth", "name": "Gareth", "gender": "Male", "accent": "British English", "tone": "Crisp & Authoritative", "provider": "HeyGen", "recommended": True},
+    {"id": "noelle", "name": "Noelle", "gender": "Female", "accent": "Natural Studio", "tone": "Smooth & Polished", "provider": "HeyGen", "recommended": True},
+    {"id": "meredith", "name": "Meredith", "gender": "Female", "accent": "Natural Studio", "tone": "Articulate & Balanced", "provider": "HeyGen", "recommended": True},
+    {"id": "sabrina", "name": "Sabrina", "gender": "Female", "accent": "Natural Studio", "tone": "Dynamic & Engaging", "provider": "HeyGen", "recommended": True},
+    {"id": "lucian", "name": "Lucian", "gender": "Male", "accent": "Natural Studio", "tone": "Rich & Narrative", "provider": "HeyGen", "recommended": True},
+    {"id": "weston", "name": "Weston", "gender": "Male", "accent": "US English", "tone": "Confident & Direct", "provider": "HeyGen", "recommended": True},
+    {"id": "vincent", "name": "Vincent", "gender": "Male", "accent": "Natural Studio", "tone": "Deep & Resonant", "provider": "HeyGen", "recommended": True},
+    {"id": "soren", "name": "Soren", "gender": "Male", "accent": "Natural Studio", "tone": "Calm & Measured", "provider": "HeyGen"},
+    {"id": "elowen", "name": "Elowen", "gender": "Female", "accent": "Natural Studio", "tone": "Soft & Melodic", "provider": "HeyGen"},
+    {"id": "jocelyn", "name": "Jocelyn", "gender": "Female", "accent": "Natural Studio", "tone": "Friendly & Conversational", "provider": "HeyGen"},
+    {"id": "marielle", "name": "Marielle", "gender": "Female", "accent": "Natural Studio", "tone": "Poised & Elegant", "provider": "HeyGen"},
+    {"id": "corinne", "name": "Corinne", "gender": "Female", "accent": "Natural Studio", "tone": "Clear & Informative", "provider": "HeyGen"},
+    {"id": "kieran", "name": "Kieran", "gender": "Male", "accent": "Natural Studio", "tone": "Energetic & Crisp", "provider": "HeyGen"},
+    {"id": "hugh", "name": "Hugh", "gender": "Male", "accent": "British English", "tone": "Mature & Steady", "provider": "HeyGen"},
+    {"id": "ewan", "name": "Ewan", "gender": "Male", "accent": "Natural Studio", "tone": "Warm & Approachable", "provider": "HeyGen"},
+    {"id": "jonah", "name": "Jonah", "gender": "Male", "accent": "Natural Studio", "tone": "Modern & Relaxed", "provider": "HeyGen"},
+    {"id": "iona", "name": "Iona", "gender": "Female", "accent": "Natural Studio", "tone": "Gentle & Storytelling", "provider": "HeyGen"},
+    {"id": "cecily", "name": "Cecily", "gender": "Female", "accent": "British English", "tone": "Refined & Articulated", "provider": "HeyGen"},
+    {"id": "simon", "name": "Simon", "gender": "Male", "accent": "Natural Studio", "tone": "Professional & Neutral", "provider": "HeyGen"},
+    {"id": "felicity", "name": "Felicity", "gender": "Female", "accent": "British English", "tone": "Upbeat & Cheerful", "provider": "HeyGen"},
+    {"id": "rory", "name": "Rory", "gender": "Male", "accent": "Natural Studio", "tone": "Youthful & Lively", "provider": "HeyGen"}
+]
+
 CARTESIA_VOICES = [
     {"id": "95856005-0332-41b0-935f-352e296aa0df", "name": "Sophie", "gender": "Female", "accent": "US English", "tone": "Conversational & Natural", "provider": "Cartesia", "recommended": True},
     {"id": "a0e99841-438c-4a64-b679-ae501e7d6091", "name": "Barbershop Man", "gender": "Male", "accent": "US English", "tone": "Rich & Resonant", "provider": "Cartesia", "recommended": True},
@@ -249,12 +282,13 @@ def generate_vox_api_key(name: str = "VoxFlow Agent") -> Dict[str, Any]:
 def verify_vox_api_key(key: str) -> Dict[str, Any]:
     if not key or not isinstance(key, str):
         return {"valid": False, "reason": "Missing API key"}
-    
+    key = key.strip()
+
     if key.startswith("sk-or-v1-"):
         return {"valid": True, "name": "OpenRouter Key", "is_provider": True, "provider": "openrouter"}
     if key.startswith("gsk_"):
         return {"valid": True, "name": "Groq Key", "is_provider": True, "provider": "groq"}
-    if key.startswith("dg_") or (len(key) == 40 and not key.startswith("vox_")):
+    if key.startswith("dg_") or (len(key) == 40 and key.isalnum() and not key.startswith("vox_")):
         return {"valid": True, "name": "Deepgram Direct Key", "is_provider": True, "provider": "deepgram"}
 
     if not key.startswith("vox_live_"):
@@ -284,13 +318,52 @@ def verify_vox_api_key(key: str) -> Dict[str, Any]:
 def extract_api_key_from_req(request: Request, body_key: Optional[str] = None) -> Optional[str]:
     auth = request.headers.get("Authorization", "")
     if auth.lower().startswith("bearer "):
-        return auth[7:].strip()
+        val = auth[7:].strip()
+        if val:
+            return val
     x_key = request.headers.get("X-API-Key")
-    if x_key:
+    if x_key and x_key.strip():
         return x_key.strip()
-    if body_key:
+    if body_key and isinstance(body_key, str) and body_key.strip():
         return body_key.strip()
     return None
+
+def clean_secret(val: Optional[str]) -> str:
+    if not val or not isinstance(val, str):
+        return ""
+    return re.sub(r"[\r\n\t]", "", val).strip()
+
+def resolve_client_api_key(client_key: Optional[str]) -> Dict[str, str]:
+    """Validate and classify a Bearer / X-API-Key / api_key credential.
+
+    Rejects unrecognized or malformed keys with 401 rather than silently
+    falling through to server environment credentials.
+    """
+    if not client_key:
+        return {}
+    key = clean_secret(client_key)
+    if not key:
+        return {}
+    if key.startswith("sk-or-v1-"):
+        return {"openrouter_key": key}
+    if key.startswith("sk_car_"):
+        return {"cartesia_key": key}
+    if key.startswith("sk_"):
+        return {"elevenlabs_key": key}
+    if key.startswith("dg_") or (len(key) == 40 and key.isalnum() and not key.startswith("vox_")):
+        return {"deepgram_key": key}
+    if key.startswith("mstrl_"):
+        return {"mistral_key": key}
+    if key.startswith("gsk_"):
+        return {"groq_key": key}
+    if key.startswith("AIzaSy"):
+        return {"gemini_key": key}
+    if key.startswith("vox_live_"):
+        check = verify_vox_api_key(key)
+        if not check["valid"]:
+            raise HTTPException(status_code=401, detail=f"Authentication failed: {check.get('reason')}")
+        return {"vox_authenticated": "true"}
+    raise HTTPException(status_code=401, detail="Authentication failed: Invalid or unrecognized API key format.")
 
 app = FastAPI(title="VoxFlow Studio API", version="2.2.0")
 
@@ -337,7 +410,7 @@ def get_status():
         "elevenlabs_ready": bool(DEFAULT_ELEVENLABS_KEY),
         "models": [
             {
-                "id": "deepgram/flux-tts",
+                "id": "deepgram/flux-tts:free",
                 "name": "Deepgram Flux TTS",
                 "provider": "Deepgram",
                 "features": ["36 Natural Voices", "Instant Low-Latency", "MP3 Native Output"],
@@ -361,7 +434,7 @@ def get_status():
                 "voices": VOXTRAL_VOICES
             },
             {
-                "id": "cartesia/sonic",
+                "id": "cartesia/sonic-3.6",
                 "name": "Cartesia Sonic 3.6",
                 "provider": "Cartesia",
                 "features": ["Sonic 3.6 Ultra-Fast", "20,000 Free Credits/Mo", "Hyper-Realistic Voice"],
@@ -369,7 +442,7 @@ def get_status():
                 "voices": CARTESIA_VOICES
             },
             {
-                "id": "google/gemini-2.5-flash-preview-tts",
+                "id": "google/gemini-2.5-flash-tts",
                 "name": "Google Gemini 2.5 Flash Audio",
                 "provider": "Google",
                 "features": ["Google AI Studio Free Tier", "Multimodal Audio Engine", "Expressive Natural Prosody"],
@@ -401,6 +474,22 @@ def get_status():
                 "voices": CLOUDFLARE_MELOTTS_VOICES
             },
             {
+                "id": "heygen/heygen-voice-1-turbo:free",
+                "name": "HeyGen Voice Turbo (Free)",
+                "provider": "HeyGen",
+                "features": ["24 Studio Voices", "44.1kHz PCM Audio", "Free OpenRouter Tier"],
+                "badge": "Free Tier",
+                "voices": HEYGEN_VOICES
+            },
+            {
+                "id": "fish-audio/s3-pro:free",
+                "name": "Fish Audio S3 Pro (Free)",
+                "provider": "Fish Audio",
+                "features": ["S3 Pro Flagship", "Speed 0.5x-2.0x", "Free OpenRouter Tier"],
+                "badge": "S3 Pro Free",
+                "voices": FISH_S3_VOICES
+            },
+            {
                 "id": "fish-audio/s2.1-pro-free:free",
                 "name": "Fish Audio S2.1 Pro (Free)",
                 "provider": "Fish Audio",
@@ -416,21 +505,25 @@ def get_voices():
     groq_en = [v for v in GROQ_ORPHEUS_VOICES if "english" in v.get("model", "")]
     groq_ar = [v for v in GROQ_ORPHEUS_VOICES if "arabic" in v.get("model", "")]
     all_voices = [
-        {**v, "model": "deepgram/flux-tts", "provider": "Deepgram"} for v in DEEPGRAM_VOICES
+        {**v, "model": "deepgram/flux-tts:free", "provider": "Deepgram"} for v in DEEPGRAM_VOICES
     ] + [
         {**v, "model": "elevenlabs/multilingual-v2", "provider": "ElevenLabs"} for v in ELEVENLABS_VOICES
     ] + [
         {**v, "model": "mistral/voxtral-mini-tts", "provider": "Mistral AI"} for v in VOXTRAL_VOICES
     ] + [
-        {**v, "model": "cartesia/sonic", "provider": "Cartesia"} for v in CARTESIA_VOICES
+        {**v, "model": "cartesia/sonic-3.6", "provider": "Cartesia"} for v in CARTESIA_VOICES
     ] + [
-        {**v, "model": "google/gemini-2.5-flash-preview-tts", "provider": "Google Gemini"} for v in GEMINI_VOICES
+        {**v, "model": "google/gemini-2.5-flash-tts", "provider": "Google Gemini"} for v in GEMINI_VOICES
     ] + [
         {**v, "model": "groq/orpheus-english", "provider": "Groq Orpheus"} for v in groq_en
     ] + [
         {**v, "model": "groq/orpheus-arabic", "provider": "Groq Orpheus"} for v in groq_ar
     ] + [
         {**v, "model": "cloudflare/melotts", "provider": "Cloudflare MeloTTS"} for v in CLOUDFLARE_MELOTTS_VOICES
+    ] + [
+        {**v, "model": "heygen/heygen-voice-1-turbo:free", "provider": "HeyGen"} for v in HEYGEN_VOICES
+    ] + [
+        {**v, "model": "fish-audio/s3-pro:free", "provider": "Fish Audio"} for v in FISH_S3_VOICES
     ] + [
         {**v, "model": "fish-audio/s2.1-pro-free:free", "provider": "Fish Audio"} for v in FISH_VOICES
     ]
@@ -443,6 +536,8 @@ def get_voices():
     groq_en_entry = {"provider": "Groq Orpheus", "count": len(groq_en), "voices": groq_en}
     groq_ar_entry = {"provider": "Groq Orpheus", "count": len(groq_ar), "voices": groq_ar}
     cf_entry = {"provider": "Cloudflare MeloTTS", "count": len(CLOUDFLARE_MELOTTS_VOICES), "voices": CLOUDFLARE_MELOTTS_VOICES}
+    heygen_entry = {"provider": "HeyGen", "count": len(HEYGEN_VOICES), "voices": HEYGEN_VOICES}
+    fish_s3_entry = {"provider": "Fish Audio", "count": len(FISH_S3_VOICES), "voices": FISH_S3_VOICES}
     fish_entry = {"provider": "Fish Audio", "count": len(FISH_VOICES), "voices": FISH_VOICES}
 
     return {
@@ -456,6 +551,8 @@ def get_voices():
             "mistral/voxtral-mini-tts": vox_entry,
             "voxtral-mini-tts-latest": vox_entry,
             "cartesia/sonic": cartesia_entry,
+            "cartesia/sonic-3.6": cartesia_entry,
+            "google/gemini-2.5-flash-tts": gemini_entry,
             "google/gemini-2.5-flash-preview-tts": gemini_entry,
             "gemini/tts": gemini_entry,
             "groq/orpheus-english": groq_en_entry,
@@ -464,6 +561,10 @@ def get_voices():
             "canopylabs/orpheus-arabic-saudi": groq_ar_entry,
             "cloudflare/melotts": cf_entry,
             "@cf/myshell-ai/melotts": cf_entry,
+            "heygen/heygen-voice-1-turbo:free": heygen_entry,
+            "heygen/heygen-voice-1-turbo": heygen_entry,
+            "fish-audio/s3-pro:free": fish_s3_entry,
+            "fish-audio/s3-pro": fish_s3_entry,
             "fish-audio/s2.1-pro-free:free": fish_entry
         },
         "voices": all_voices
@@ -522,47 +623,55 @@ def generate_tts(req: TTSRequest, request: Request):
     text = (req.text or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Text prompt cannot be empty.")
-    
+
     # Priority: Client Auth Header -> Body Key -> Server Environment Key
     client_key = extract_api_key_from_req(request, req.api_key)
-    openrouter_key = DEFAULT_OPENROUTER_KEY
-    deepgram_key = request.headers.get("X-Deepgram-Key") or req.deepgram_key or DEFAULT_DEEPGRAM_KEY
-    mistral_key = request.headers.get("X-Mistral-Key") or req.mistral_key or DEFAULT_MISTRAL_KEY
-    groq_key = request.headers.get("X-Groq-Key") or req.groq_key or DEFAULT_GROQ_KEY
-    cartesia_key = request.headers.get("X-Cartesia-Key") or req.cartesia_key or DEFAULT_CARTESIA_KEY
-    gemini_key = request.headers.get("X-Gemini-Key") or req.gemini_key or DEFAULT_GEMINI_KEY
-    cf_token = request.headers.get("X-Cloudflare-Token") or req.cloudflare_token or DEFAULT_CF_TOKEN
-    cf_account_id = request.headers.get("X-Cloudflare-Account") or req.cloudflare_account_id or DEFAULT_CF_ACCOUNT_ID
-    elevenlabs_key = request.headers.get("X-ElevenLabs-Key") or req.elevenlabs_key or DEFAULT_ELEVENLABS_KEY
+    key_overrides = resolve_client_api_key(client_key)
 
-    if client_key:
-        if client_key.startswith("sk-or-v1-"):
-            openrouter_key = client_key
-        elif client_key.startswith("sk_car_"):
-            cartesia_key = client_key
-        elif client_key.startswith("sk_"):
-            elevenlabs_key = client_key
-        elif client_key.startswith("dg_") or (len(client_key) == 40 and not client_key.startswith("vox_")):
-            deepgram_key = client_key
-        elif client_key.startswith("mstrl_"):
-            mistral_key = client_key
-        elif client_key.startswith("gsk_"):
-            groq_key = client_key
-        elif client_key.startswith("AIzaSy"):
-            gemini_key = client_key
-        elif client_key.startswith("vox_live_"):
-            check = verify_vox_api_key(client_key)
-            if not check["valid"]:
-                raise HTTPException(status_code=401, detail=f"Authentication failed: {check.get('reason')}")
-            openrouter_key = DEFAULT_OPENROUTER_KEY
+    openrouter_key = clean_secret(key_overrides.get("openrouter_key") or DEFAULT_OPENROUTER_KEY)
+    deepgram_key = clean_secret(key_overrides.get("deepgram_key") or request.headers.get("X-Deepgram-Key") or req.deepgram_key or DEFAULT_DEEPGRAM_KEY)
+    mistral_key = clean_secret(key_overrides.get("mistral_key") or request.headers.get("X-Mistral-Key") or req.mistral_key or DEFAULT_MISTRAL_KEY)
+    groq_key = clean_secret(key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or req.groq_key or DEFAULT_GROQ_KEY)
+    cartesia_key = clean_secret(key_overrides.get("cartesia_key") or request.headers.get("X-Cartesia-Key") or req.cartesia_key or DEFAULT_CARTESIA_KEY)
+    gemini_key = clean_secret(key_overrides.get("gemini_key") or request.headers.get("X-Gemini-Key") or req.gemini_key or DEFAULT_GEMINI_KEY)
+    cf_token = clean_secret(request.headers.get("X-Cloudflare-Token") or req.cloudflare_token or DEFAULT_CF_TOKEN)
+    cf_account_id = clean_secret(request.headers.get("X-Cloudflare-Account") or req.cloudflare_account_id or DEFAULT_CF_ACCOUNT_ID)
+    elevenlabs_key = clean_secret(key_overrides.get("elevenlabs_key") or request.headers.get("X-ElevenLabs-Key") or req.elevenlabs_key or DEFAULT_ELEVENLABS_KEY)
 
-    model = req.model or "deepgram/flux-tts"
-    voice = req.voice or "flux-alexis-en"
+    model = (req.model or "deepgram/flux-tts:free").strip()
+    model_lower = model.lower()
+    voice = (req.voice or "").strip()
+
+    explicit_model_provider = None
+    if "cartesia" in model_lower:
+        explicit_model_provider = "cartesia"
+    elif "gemini" in model_lower or "google" in model_lower:
+        explicit_model_provider = "gemini"
+    elif "orpheus" in model_lower or (model_lower.startswith("groq/") and "whisper" not in model_lower):
+        explicit_model_provider = "groq"
+    elif "cloudflare" in model_lower or "melotts" in model_lower:
+        explicit_model_provider = "cloudflare"
+    elif "elevenlabs" in model_lower:
+        explicit_model_provider = "elevenlabs"
+    elif "mistral" in model_lower or "voxtral" in model_lower:
+        explicit_model_provider = "mistral"
+    elif "heygen" in model_lower:
+        explicit_model_provider = "heygen"
+    elif "fish" in model_lower:
+        explicit_model_provider = "fish"
+    elif "deepgram" in model_lower or "flux" in model_lower:
+        # Allow voice-driven routing when model is left on the default Deepgram placeholder
+        explicit_model_provider = None
+
+    is_heygen = (
+        explicit_model_provider == "heygen"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in HEYGEN_VOICES)))
+    )
 
     # 1. Cartesia Sonic 3.6 (Hyper-Realistic, 20k free credits/mo)
     is_cartesia = (
-        "cartesia" in model.lower()
-        or (voice and any(v["id"] == voice for v in CARTESIA_VOICES))
+        explicit_model_provider == "cartesia"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in CARTESIA_VOICES)))
     )
     if is_cartesia:
         if not cartesia_key:
@@ -612,9 +721,8 @@ def generate_tts(req: TTSRequest, request: Request):
 
     # 2. Google Gemini 2.5 Flash Audio Output (Google AI Studio Free Tier)
     is_gemini = (
-        "gemini" in model.lower()
-        or "google" in model.lower()
-        or (voice and any(v["id"] == voice for v in GEMINI_VOICES))
+        explicit_model_provider == "gemini"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in GEMINI_VOICES)))
     )
     if is_gemini:
         if not gemini_key:
@@ -690,9 +798,8 @@ def generate_tts(req: TTSRequest, request: Request):
 
     # 3. Groq Orpheus LPU Speech API (canopylabs/orpheus-v1-english & canopylabs/orpheus-arabic-saudi)
     is_groq_orpheus = (
-        "orpheus" in model.lower()
-        or (model.startswith("groq/") and "whisper" not in model.lower())
-        or (voice and any(v["id"] == voice for v in GROQ_ORPHEUS_VOICES))
+        explicit_model_provider == "groq"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in GROQ_ORPHEUS_VOICES)))
     )
     if is_groq_orpheus:
         if not groq_key:
@@ -755,9 +862,8 @@ def generate_tts(req: TTSRequest, request: Request):
 
     # 4. Cloudflare Workers AI MeloTTS (@cf/myshell-ai/melotts)
     is_cloudflare_melo = (
-        "cloudflare" in model.lower()
-        or "melotts" in model.lower()
-        or (voice and any(v["id"] == voice for v in CLOUDFLARE_MELOTTS_VOICES))
+        explicit_model_provider == "cloudflare"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in CLOUDFLARE_MELOTTS_VOICES)))
     )
     if is_cloudflare_melo:
         if not cf_token or not cf_account_id:
@@ -765,7 +871,7 @@ def generate_tts(req: TTSRequest, request: Request):
                 status_code=400,
                 detail="Cloudflare API Token and Account ID are required for Workers AI MeloTTS. Please configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Settings/environment."
             )
-        if not voice:
+        if not voice or not any(v["id"] == voice for v in CLOUDFLARE_MELOTTS_VOICES):
             voice = "en-us"
         melo_lang = "en"
         if voice.startswith("en"):
@@ -781,7 +887,7 @@ def generate_tts(req: TTSRequest, request: Request):
         elif voice.startswith("kr") or voice.startswith("ko"):
             melo_lang = "kr"
         else:
-            melo_lang = voice
+            melo_lang = "en"
 
         cf_url = f"https://api.cloudflare.com/client/v4/accounts/{cf_account_id}/ai/run/@cf/myshell-ai/melotts"
         cf_headers = {
@@ -804,9 +910,23 @@ def generate_tts(req: TTSRequest, request: Request):
             raise HTTPException(status_code=resp.status_code, detail=f"Cloudflare Workers AI error: {resp.text}")
 
         c_type = resp.headers.get("Content-Type", "audio/mpeg")
+        audio_bytes = resp.content
+        if "application/json" in c_type.lower():
+            try:
+                cf_json = resp.json()
+                audio_b64 = (cf_json.get("result") or {}).get("audio") or cf_json.get("audio") or ""
+                if not audio_b64:
+                    raise HTTPException(status_code=502, detail="Cloudflare Workers AI did not return audio data.")
+                audio_bytes = base64.b64decode(audio_b64)
+                c_type = "audio/mpeg"
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(status_code=502, detail=f"Failed to parse Cloudflare audio response: {e}")
+
         filename = f"vox_atmr_cloudflare_{voice}.mp3"
         return Response(
-            content=resp.content,
+            content=audio_bytes,
             media_type=c_type,
             headers={
                 "Content-Disposition": f'inline; filename="{filename}"',
@@ -821,8 +941,8 @@ def generate_tts(req: TTSRequest, request: Request):
 
     # 5. ElevenLabs Premier Multilingual v2 & Turbo v2.5
     is_elevenlabs = (
-        "elevenlabs" in model.lower()
-        or (voice and any(v["id"] == voice for v in ELEVENLABS_VOICES))
+        explicit_model_provider == "elevenlabs"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in ELEVENLABS_VOICES)))
     )
     if is_elevenlabs:
         if not elevenlabs_key:
@@ -876,9 +996,8 @@ def generate_tts(req: TTSRequest, request: Request):
 
     # 6. Direct Mistral Voxtral Speech API (30 Expressive Emotion Voices, MP3 format)
     is_mistral = (
-        "mistral" in model.lower()
-        or "voxtral" in model.lower()
-        or (voice and any(v["id"] == voice for v in VOXTRAL_VOICES))
+        explicit_model_provider == "mistral"
+        or (explicit_model_provider is None and bool(voice and any(v["id"] == voice for v in VOXTRAL_VOICES)))
     )
 
     # 1. Direct Mistral Voxtral Speech API (30 Expressive Emotion Voices, MP3 format)
@@ -934,10 +1053,14 @@ def generate_tts(req: TTSRequest, request: Request):
         )
 
     is_deepgram = (
-        model.startswith("deepgram")
-        or "flux" in model.lower()
-        or (voice and voice.startswith("flux-"))
-        or any(v["id"] == voice for v in DEEPGRAM_VOICES)
+        explicit_model_provider is None
+        and not is_heygen
+        and (
+            model_lower.startswith("deepgram")
+            or "flux" in model_lower
+            or (voice and voice.startswith("flux-"))
+            or any(v["id"] == voice for v in DEEPGRAM_VOICES)
+        )
     )
 
     # 2. Direct Official Deepgram V2 API (Zero-latency, native MP3 streaming)
@@ -997,10 +1120,16 @@ def generate_tts(req: TTSRequest, request: Request):
         "X-Title": "VoxFlow Studio"
     }
 
-    # Normalize voice according to model
-    if "fish" in model.lower():
+    # Normalize model, voice, and response_format for OpenRouter
+    response_format = "mp3"
+    if is_heygen:
+        if not voice or not any(v["id"] == voice for v in HEYGEN_VOICES):
+            voice = "nadine"
+        router_model = "heygen/heygen-voice-1-turbo:free"
+        response_format = "pcm"
+    elif "fish" in model_lower:
         voice = "alloy"
-        router_model = "fish-audio/s2.1-pro-free:free"
+        router_model = "fish-audio/s3-pro:free" if "s3" in model_lower else "fish-audio/s2.1-pro-free:free"
     else:
         router_model = model
 
@@ -1008,13 +1137,15 @@ def generate_tts(req: TTSRequest, request: Request):
         "model": router_model,
         "input": text,
         "voice": voice,
-        "response_format": "mp3"
+        "response_format": response_format
     }
+    if router_model == "fish-audio/s3-pro:free" and req.speed is not None:
+        payload["speed"] = max(0.5, min(2.0, float(req.speed)))
 
-    logger.info(f"Synthesizing speech with OpenRouter: model={router_model}, voice={voice}, length={len(text)} chars")
+    logger.info(f"Synthesizing speech with OpenRouter: model={router_model}, voice={voice}, format={response_format}, length={len(text)} chars")
 
     try:
-        resp = requests.post(
+        resp = http_session.post(
             "https://openrouter.ai/api/v1/audio/speech",
             headers=headers,
             json=payload,
@@ -1029,7 +1160,7 @@ def generate_tts(req: TTSRequest, request: Request):
         if resp.status_code == 404 and "flux-tts:free" in router_model:
             raise HTTPException(
                 status_code=404,
-                detail="OpenRouter has discontinued 'deepgram/flux-tts:free' (404 No endpoints found). Please configure a DEEPGRAM_API_KEY in Settings/environment for official direct Deepgram synthesis, or switch to Fish Audio S2.1 Pro (Free)."
+                detail="OpenRouter has discontinued 'deepgram/flux-tts:free' (404 No endpoints found). Please configure a DEEPGRAM_API_KEY in Settings/environment for official direct Deepgram synthesis, or switch to Fish Audio S3 Pro / HeyGen Voice Turbo (Free)."
             )
         try:
             err_json = resp.json()
@@ -1040,27 +1171,31 @@ def generate_tts(req: TTSRequest, request: Request):
 
     content_type = resp.headers.get("Content-Type", "audio/mpeg")
     audio_bytes = resp.content
+    starts_with_riff = audio_bytes[:4] == b"RIFF"
+    starts_with_mp3 = audio_bytes[:3] == b"ID3" or (len(audio_bytes) >= 2 and audio_bytes[0] == 0xFF and (audio_bytes[1] & 0xE0) == 0xE0)
 
-    # Handle raw PCM if returned by Fish Audio or Deepgram Flux
-    if "pcm" in content_type.lower() or content_type == "audio/raw":
+    # HeyGen returns raw 44.1kHz mono 16-bit PCM; wrap in WAV unless already RIFF/MP3
+    if is_heygen:
+        if starts_with_riff:
+            content_type = "audio/wav"
+        elif starts_with_mp3:
+            content_type = "audio/mpeg"
+        else:
+            audio_bytes = pcm_to_wav(audio_bytes, sample_rate=44100, channels=1, bit_depth=16)
+            content_type = "audio/wav"
+    elif "pcm" in content_type.lower() or content_type == "audio/raw":
         rate = 24000
         rate_match = re.search(r"rate=(\d+)", content_type)
         if rate_match:
             rate = int(rate_match.group(1))
-        elif "fish" in req.model.lower():
+        elif "fish" in model_lower:
             rate = 44100
 
         logger.info(f"Converting raw PCM to standard WAV container (rate={rate}Hz, bytes={len(audio_bytes)})...")
-        wav_io = io.BytesIO()
-        with wave.open(wav_io, "wb") as wav_file:
-            wav_file.setnchannels(1)  # Mono
-            wav_file.setsampwidth(2)  # 16-bit
-            wav_file.setframerate(rate)  # Exact sample rate from model stream
-            wav_file.writeframes(audio_bytes)
-        audio_bytes = wav_io.getvalue()
+        audio_bytes = pcm_to_wav(audio_bytes, sample_rate=rate, channels=1, bit_depth=16)
         content_type = "audio/wav"
 
-    sanitized_model = req.model.replace("/", "_").replace(":", "_")
+    sanitized_model = router_model.replace("/", "_").replace(":", "_")
     filename = f"vox_atmr_{sanitized_model}_{voice}.mp3" if "mpeg" in content_type else f"vox_atmr_{sanitized_model}_{voice}.wav"
 
     return Response(
@@ -1069,7 +1204,7 @@ def generate_tts(req: TTSRequest, request: Request):
         headers={
             "Content-Disposition": f'inline; filename="{filename}"',
             "Cache-Control": "public, max-age=3600",
-            "X-Voice-Model": req.model,
+            "X-Voice-Model": router_model,
             "X-Voice-Name": voice,
             "X-Watermark": "A.T.M.R",
             "X-Studio-Author": "A.T.M.R"
@@ -1081,31 +1216,72 @@ async def speech_to_text(
     request: Request,
     file: UploadFile = File(...),
     api_key: Optional[str] = Form(None),
-    model: Optional[str] = Form("whisper-large-v3-turbo")
+    model: Optional[str] = Form("whisper-large-v3-turbo"),
+    engine: Optional[str] = Form("whisper"),
+    groq_key: Optional[str] = Form(None),
+    deepgram_key: Optional[str] = Form(None)
 ):
     client_key = extract_api_key_from_req(request, api_key)
-    groq_key = request.headers.get("X-Groq-Key") or DEFAULT_GROQ_KEY
+    key_overrides = resolve_client_api_key(client_key)
 
-    if client_key:
-        if client_key.startswith("gsk_"):
-            groq_key = client_key
-        elif client_key.startswith("vox_live_"):
-            check = verify_vox_api_key(client_key)
-            if not check["valid"]:
-                raise HTTPException(status_code=401, detail=f"Authentication failed: {check.get('reason')}")
-
-    if not groq_key:
-        raise HTTPException(
-            status_code=401,
-            detail="Groq API key is required for transcription. Please provide it in Settings or configure the server environment."
-        )
+    resolved_groq_key = clean_secret(
+        key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or groq_key or DEFAULT_GROQ_KEY
+    )
+    resolved_dg_key = clean_secret(
+        key_overrides.get("deepgram_key") or request.headers.get("X-Deepgram-Key") or deepgram_key or DEFAULT_DEEPGRAM_KEY
+    )
 
     file_bytes = await file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty audio file uploaded.")
 
+    requested_engine = (engine or "whisper").strip().lower()
     filename = file.filename or "recording.webm"
     content_type = file.content_type or "audio/webm"
+
+    if requested_engine == "deepgram":
+        if not resolved_dg_key:
+            raise HTTPException(
+                status_code=400,
+                detail="Deepgram API key is required for Deepgram Nova-2 transcription. Please configure DEEPGRAM_API_KEY in Settings/environment."
+            )
+        logger.info(f"Transcribing audio file '{filename}' ({len(file_bytes)} bytes) with Deepgram Nova-2...")
+        try:
+            resp = await asyncio.to_thread(
+                http_session.post,
+                "https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&detect_language=true",
+                headers={
+                    "Authorization": f"Token {resolved_dg_key}",
+                    "Content-Type": content_type
+                },
+                data=file_bytes,
+                timeout=30
+            )
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Deepgram STT connection error: {e}")
+            raise HTTPException(status_code=502, detail=f"Failed to connect to Deepgram Nova-2: {str(e)}")
+
+        if resp.status_code != 200:
+            logger.error(f"Deepgram STT error ({resp.status_code}): {resp.text}")
+            raise HTTPException(status_code=resp.status_code, detail=f"Deepgram Nova-2 error: {resp.text}")
+
+        dg_json = resp.json()
+        channels = (dg_json.get("results") or {}).get("channels") or []
+        ch = channels[0] if channels else {}
+        alts = ch.get("alternatives") or []
+        alt = alts[0] if alts else {}
+        return {
+            "text": (alt.get("transcript") or "").strip(),
+            "duration": (dg_json.get("metadata") or {}).get("duration", 0),
+            "language": ch.get("detected_language", "auto"),
+            "engine": "deepgram-nova-2"
+        }
+
+    if not resolved_groq_key:
+        raise HTTPException(
+            status_code=401,
+            detail="Groq API key is required for transcription. Please provide it in Settings or configure the server environment."
+        )
 
     logger.info(f"Transcribing audio file '{filename}' ({len(file_bytes)} bytes) with Groq Whisper...")
 
@@ -1118,11 +1294,12 @@ async def speech_to_text(
         "timestamp_granularities[]": "word"
     }
     headers = {
-        "Authorization": f"Bearer {groq_key}"
+        "Authorization": f"Bearer {resolved_groq_key}"
     }
 
     try:
-        resp = requests.post(
+        resp = await asyncio.to_thread(
+            http_session.post,
             "https://api.groq.com/openai/v1/audio/transcriptions",
             headers=headers,
             files=files,
@@ -1154,35 +1331,38 @@ async def speech_to_text(
 @app.post("/api/align")
 async def align_speech_words(
     request: Request,
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
+    audio: Optional[UploadFile] = File(None),
     prompt: Optional[str] = Form(None),
-    api_key: Optional[str] = Form(None)
+    text: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None),
+    groq_key: Optional[str] = Form(None)
 ):
     client_key = extract_api_key_from_req(request, api_key)
-    groq_key = request.headers.get("X-Groq-Key") or DEFAULT_GROQ_KEY
+    key_overrides = resolve_client_api_key(client_key)
+    resolved_groq_key = clean_secret(
+        key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or groq_key or DEFAULT_GROQ_KEY
+    )
 
-    if client_key:
-        if client_key.startswith("gsk_"):
-            groq_key = client_key
-        elif client_key.startswith("vox_live_"):
-            check = verify_vox_api_key(client_key)
-            if not check["valid"]:
-                raise HTTPException(status_code=401, detail=f"Authentication failed: {check.get('reason')}")
-
-    if not groq_key:
+    if not resolved_groq_key:
         raise HTTPException(
             status_code=401,
             detail="Groq API key is required for word alignment."
         )
 
-    file_bytes = await file.read()
+    upload = file or audio
+    if not upload:
+        raise HTTPException(status_code=400, detail="No audio chunk provided.")
+
+    file_bytes = await upload.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty audio chunk uploaded.")
 
     # Detect actual audio format from magic bytes or incoming metadata
-    is_wav = file_bytes.startswith(b"RIFF") or (file.filename and file.filename.endswith(".wav"))
-    filename = file.filename or ("chunk.wav" if is_wav else "chunk.mp3")
-    content_type = "audio/wav" if is_wav else (file.content_type or "audio/mpeg")
+    is_wav = file_bytes.startswith(b"RIFF") or (upload.filename and upload.filename.endswith(".wav"))
+    filename = upload.filename or ("chunk.wav" if is_wav else "chunk.mp3")
+    content_type = "audio/wav" if is_wav else (upload.content_type or "audio/mpeg")
+    align_prompt = prompt if prompt is not None else text
 
     files = {
         "file": (filename, file_bytes, content_type)
@@ -1192,15 +1372,16 @@ async def align_speech_words(
         "response_format": "verbose_json",
         "timestamp_granularities[]": "word"
     }
-    if prompt:
-        data["prompt"] = prompt  # Guides Whisper with known ground-truth text
+    if align_prompt:
+        data["prompt"] = align_prompt  # Guides Whisper with known ground-truth text
 
     headers = {
-        "Authorization": f"Bearer {groq_key}"
+        "Authorization": f"Bearer {resolved_groq_key}"
     }
 
     try:
-        resp = requests.post(
+        resp = await asyncio.to_thread(
+            http_session.post,
             "https://api.groq.com/openai/v1/audio/transcriptions",
             headers=headers,
             files=files,
@@ -1228,10 +1409,12 @@ async def extract_image_text(
     request: Request,
     file: Optional[UploadFile] = File(None),
     mode: str = Form("clean"),
-    image_base64: Optional[str] = Form(None)
+    image_base64: Optional[str] = Form(None),
+    gemini_key: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None)
 ):
     """
-    Multimodal Vision text extractor using Gemini 2.5 Flash Vision.
+    Multimodal Vision text extractor using Gemini Vision.
     Filters out status bar chrome (clock, battery, Wi-Fi, notch), ads, and navigation bars.
     Modes:
       - 'clean': verbatim reading text
@@ -1240,35 +1423,50 @@ async def extract_image_text(
     """
     raw_bytes = None
     mime_type = "image/png"
+    body_gemini_key = None
+    body_api_key = None
 
     # Support JSON payload as well as multipart
     content_type = request.headers.get("content-type", "")
     if "application/json" in content_type:
         try:
             body = await request.json()
-            if isinstance(body, dict):
-                image_base64 = body.get("image") or body.get("image_base64")
-                mode = body.get("mode", mode)
         except Exception:
-            pass
+            raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+        if isinstance(body, dict):
+            image_base64 = body.get("image") or body.get("image_base64")
+            mode = body.get("mode", mode)
+            body_gemini_key = body.get("gemini_key")
+            body_api_key = body.get("api_key")
+
+    client_key = extract_api_key_from_req(request, api_key or body_api_key)
+    key_overrides = resolve_client_api_key(client_key)
 
     if file:
         raw_bytes = await file.read()
         mime_type = file.content_type or "image/png"
     elif image_base64:
+        encoded = image_base64
         if "," in image_base64:
             header, encoded = image_base64.split(",", 1)
             if "image/" in header:
                 mime_type = header.split(";")[0].replace("data:", "")
-            raw_bytes = base64.b64decode(encoded)
-        else:
-            raw_bytes = base64.b64decode(image_base64)
+        try:
+            raw_bytes = base64.b64decode(re.sub(r"\s+", "", encoded), validate=True)
+        except (ValueError, binascii.Error):
+            raise HTTPException(status_code=400, detail="Invalid base64 image payload.")
 
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="No image provided for text extraction.")
 
-    gemini_key = request.headers.get("X-Gemini-Key") or DEFAULT_GEMINI_KEY
-    if not gemini_key:
+    resolved_gemini_key = clean_secret(
+        key_overrides.get("gemini_key")
+        or request.headers.get("X-Gemini-Key")
+        or gemini_key
+        or body_gemini_key
+        or DEFAULT_GEMINI_KEY
+    )
+    if not resolved_gemini_key:
         raise HTTPException(
             status_code=400,
             detail="Gemini API key is required for multimodal vision. Please configure GEMINI_API_KEY in Settings/environment."
@@ -1303,12 +1501,12 @@ async def extract_image_text(
     instruction = mode_instructions.get(mode, mode_instructions["clean"])
     b64_img = base64.b64encode(raw_bytes).decode("utf-8")
 
-    vision_models = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash-image"]
+    vision_models = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-image"]
     resp = None
     last_err = ""
 
     for v_model in vision_models:
-        g_url = f"https://generativelanguage.googleapis.com/v1beta/models/{v_model}:generateContent?key={gemini_key}"
+        g_url = f"https://generativelanguage.googleapis.com/v1beta/models/{v_model}:generateContent?key={resolved_gemini_key}"
         g_payload = {
             "contents": [
                 {
@@ -1329,16 +1527,16 @@ async def extract_image_text(
             }
         }
         try:
-            r = requests.post(g_url, json=g_payload, timeout=20)
+            r = await asyncio.to_thread(http_session.post, g_url, json=g_payload, timeout=20)
             if r.status_code == 200:
                 resp = r
                 break
             else:
                 last_err = f"{v_model} returned {r.status_code}: {r.text[:200]}"
-                logger.warn(f"Gemini Vision fallback ({v_model}): {last_err}")
+                logger.warning(f"Gemini Vision fallback ({v_model}): {last_err}")
         except Exception as e:
             last_err = f"{v_model} exception: {e}"
-            logger.warn(f"Gemini Vision error ({v_model}): {e}")
+            logger.warning(f"Gemini Vision error ({v_model}): {e}")
 
     if not resp:
         raise HTTPException(status_code=502, detail=f"Gemini Vision API failed across models: {last_err}")
@@ -1366,15 +1564,18 @@ async def extract_image_text(
 # Mount static files directory
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
+STATIC_ROOT = STATIC_DIR.resolve()
 
 @app.get("/{filename:path}")
 def serve_static(filename: str):
     if filename.startswith("api/"):
         raise HTTPException(status_code=404, detail="API endpoint not found")
-    target = STATIC_DIR / filename
+    target = (STATIC_DIR / filename).resolve()
+    if not target.is_relative_to(STATIC_ROOT):
+        raise HTTPException(status_code=403, detail="Forbidden")
     if target.is_file():
         return FileResponse(str(target))
-    index_path = STATIC_DIR / "index.html"
+    index_path = STATIC_ROOT / "index.html"
     if index_path.exists():
         return FileResponse(str(index_path))
     raise HTTPException(status_code=404, detail="File not found")

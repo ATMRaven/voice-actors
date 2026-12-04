@@ -1,6 +1,6 @@
 import { putAudio, listAudio, clearAll as clearVaultDB } from './js/db.js';
 import { buildFilename, extFromMime } from './js/filename.js';
-import { readFavorites, toggleFavorite, renderFavorites, isFavorite } from './js/favorites.js';
+import { readFavorites, writeFavorites, toggleFavorite, renderFavorites, isFavorite } from './js/favorites.js';
 import { initPalette, openPalette, closePalette, isPaletteOpen } from './js/palette.js';
 import { initKeys } from './js/keys.js';
 import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } from './js/vault.js';
@@ -166,14 +166,143 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", gender: "Male", accent: "American English", tone: "Natural & Dynamic", provider: "ElevenLabs", recommended: true },
     { id: "pqHfZKP75CvOlQylNhV4", name: "Bill", gender: "Male", accent: "American English", tone: "Crisp & Commercial", provider: "ElevenLabs" }
   ];
+
+  const DEFAULT_HEYGEN_VOICES = [
+    { id: "nadine", name: "Nadine", gender: "Female", accent: "US English", tone: "Clear & Conversational", provider: "HeyGen", recommended: true },
+    { id: "tabitha", name: "Tabitha", gender: "Female", accent: "US English", tone: "Warm & Narrative", provider: "HeyGen", recommended: true },
+    { id: "bram", name: "Bram", gender: "Male", accent: "US English", tone: "Deep & Grounded", provider: "HeyGen", recommended: true },
+    { id: "gareth", name: "Gareth", gender: "Male", accent: "British English", tone: "Crisp & Documentary", provider: "HeyGen", recommended: true },
+    { id: "noelle", name: "Noelle", gender: "Female", accent: "US English", tone: "Bright & Engaging", provider: "HeyGen", recommended: true },
+    { id: "meredith", name: "Meredith", gender: "Female", accent: "US English", tone: "Articulate & Studio", provider: "HeyGen", recommended: true },
+    { id: "sabrina", name: "Sabrina", gender: "Female", accent: "US English", tone: "Upbeat & Modern", provider: "HeyGen", recommended: true },
+    { id: "lucian", name: "Lucian", gender: "Male", accent: "US English", tone: "Smooth & Confident", provider: "HeyGen", recommended: true },
+    { id: "weston", name: "Weston", gender: "Male", accent: "US English", tone: "Authoritative & Calm", provider: "HeyGen", recommended: true },
+    { id: "vincent", name: "Vincent", gender: "Male", accent: "US English", tone: "Rich & Expressive", provider: "HeyGen", recommended: true },
+    { id: "soren", name: "Soren", gender: "Male", accent: "Nordic/Neutral", tone: "Composed & Minimal", provider: "HeyGen" },
+    { id: "elowen", name: "Elowen", gender: "Female", accent: "British English", tone: "Gentle & Poised", provider: "HeyGen" },
+    { id: "jocelyn", name: "Jocelyn", gender: "Female", accent: "US English", tone: "Natural & Friendly", provider: "HeyGen" },
+    { id: "marielle", name: "Marielle", gender: "Female", accent: "French/English", tone: "Refined & Melodic", provider: "HeyGen" },
+    { id: "corinne", name: "Corinne", gender: "Female", accent: "US English", tone: "Measured & Clear", provider: "HeyGen" },
+    { id: "kieran", name: "Kieran", gender: "Male", accent: "Irish English", tone: "Warm & Approachable", provider: "HeyGen" },
+    { id: "hugh", name: "Hugh", gender: "Male", accent: "British English", tone: "Classic Broadcast", provider: "HeyGen" },
+    { id: "ewan", name: "Ewan", gender: "Male", accent: "Scottish English", tone: "Distinctive & Steady", provider: "HeyGen" },
+    { id: "jonah", name: "Jonah", gender: "Male", accent: "US English", tone: "Casual & Direct", provider: "HeyGen" },
+    { id: "iona", name: "Iona", gender: "Female", accent: "Scottish English", tone: "Crisp & Expressive", provider: "HeyGen" },
+    { id: "cecily", name: "Cecily", gender: "Female", accent: "British English", tone: "Polished & Editorial", provider: "HeyGen" },
+    { id: "simon", name: "Simon", gender: "Male", accent: "British English", tone: "Structured & Calm", provider: "HeyGen" },
+    { id: "felicity", name: "Felicity", gender: "Female", accent: "British English", tone: "Vibrant & Articulated", provider: "HeyGen" },
+    { id: "rory", name: "Rory", gender: "Male", accent: "Irish English", tone: "Energetic & Clear", provider: "HeyGen" }
+  ];
+
+  const DEFAULT_FISH_VOICES = [
+    { id: "alloy", name: "Fish S3 Pro", gender: "Adaptive", accent: "Multilingual", tone: "44.1 kHz Studio Expressive", provider: "Fish Audio", model: "fish-audio/s3-pro:free", recommended: true },
+    { id: "alloy", name: "Fish S2.1 Pro", gender: "Adaptive", accent: "Multilingual", tone: "Expressive Neural", provider: "Fish Audio", model: "fish-audio/s2.1-pro-free:free" }
+  ];
+
+  // --- Mistral Voxtral 4-Persona Hierarchy ---
+  const MISTRAL_PERSONAS = [
+    {
+      id: 'en_paul',
+      name: 'Paul',
+      gender: 'Male',
+      accent: 'US English',
+      tone: 'Sunny, easygoing & expressive',
+      recommended: true,
+      previewId: 'en_paul',
+      defaultEmotion: 'en_paul_happy',
+      emotions: [
+        { id: 'en_paul_happy', label: 'Happy' },
+        { id: 'en_paul_excited', label: 'Excited' },
+        { id: 'en_paul_confident', label: 'Confident' },
+        { id: 'en_paul_cheerful', label: 'Cheerful' },
+        { id: 'en_paul_neutral', label: 'Neutral' },
+        { id: 'en_paul_frustrated', label: 'Frustrated' },
+        { id: 'en_paul_sad', label: 'Sad' },
+        { id: 'en_paul_angry', label: 'Angry' }
+      ]
+    },
+    {
+      id: 'gb_jane',
+      name: 'Jane',
+      gender: 'Female',
+      accent: 'British English',
+      tone: 'Poised, sharp & sarcastic',
+      recommended: true,
+      previewId: 'gb_jane',
+      defaultEmotion: 'gb_jane_confident',
+      emotions: [
+        { id: 'gb_jane_confident', label: 'Confident' },
+        { id: 'gb_jane_sarcasm', label: 'Sarcastic' },
+        { id: 'gb_jane_curious', label: 'Curious' },
+        { id: 'gb_jane_neutral', label: 'Neutral' },
+        { id: 'gb_jane_confused', label: 'Confused' },
+        { id: 'gb_jane_frustrated', label: 'Frustrated' },
+        { id: 'gb_jane_jealousy', label: 'Jealousy' },
+        { id: 'gb_jane_sad', label: 'Sad' },
+        { id: 'gb_jane_shameful', label: 'Shameful' }
+      ]
+    },
+    {
+      id: 'gb_oliver',
+      name: 'Oliver',
+      gender: 'Male',
+      accent: 'British English',
+      tone: 'Assured, articulate & warm',
+      recommended: true,
+      previewId: 'gb_oliver',
+      defaultEmotion: 'gb_oliver_confident',
+      emotions: [
+        { id: 'gb_oliver_confident', label: 'Confident' },
+        { id: 'gb_oliver_cheerful', label: 'Cheerful' },
+        { id: 'gb_oliver_excited', label: 'Excited' },
+        { id: 'gb_oliver_curious', label: 'Curious' },
+        { id: 'gb_oliver_neutral', label: 'Neutral' },
+        { id: 'gb_oliver_sad', label: 'Sad' },
+        { id: 'gb_oliver_angry', label: 'Angry' }
+      ]
+    },
+    {
+      id: 'fr_marie',
+      name: 'Marie',
+      gender: 'Female',
+      accent: 'French Accent',
+      tone: 'Joyful, radiant & expressive',
+      recommended: true,
+      previewId: 'fr_marie',
+      defaultEmotion: 'fr_marie_happy',
+      emotions: [
+        { id: 'fr_marie_happy', label: 'Happy' },
+        { id: 'fr_marie_excited', label: 'Excited' },
+        { id: 'fr_marie_curious', label: 'Curious' },
+        { id: 'fr_marie_neutral', label: 'Neutral' },
+        { id: 'fr_marie_sad', label: 'Sad' },
+        { id: 'fr_marie_angry', label: 'Angry' }
+      ]
+    }
+  ];
  
+  function safeJsonParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   // --- Core Application State ---
   const state = {
     mode: 'tts', // 'tts' | 'stt'
+    activeTab: 'studio',
     model: 'deepgram/flux-tts:free',
     voice: 'flux-alexis-en',
+    defaultVoice: null,
+    drawerProvider: null,
+    modelsFilter: 'all',
     speed: 1.0,
-    voicesCatalog: [...DEFAULT_DEEPGRAM_VOICES, ...DEFAULT_CARTESIA_VOICES, ...DEFAULT_GEMINI_VOICES, ...DEFAULT_GROQ_ORPHEUS_VOICES, ...DEFAULT_CLOUDFLARE_VOICES, ...DEFAULT_ELEVENLABS_VOICES],
+    voicesCatalog: [...DEFAULT_DEEPGRAM_VOICES, ...DEFAULT_CARTESIA_VOICES, ...DEFAULT_GEMINI_VOICES, ...DEFAULT_GROQ_ORPHEUS_VOICES, ...DEFAULT_CLOUDFLARE_VOICES, ...DEFAULT_ELEVENLABS_VOICES, ...DEFAULT_HEYGEN_VOICES],
     voiceFilter: 'all',
 
     // Playback Engine
@@ -189,7 +318,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     waveformPeaks: null,
 
     // Voice Previews & Favorites
-    favoriteVoices: new Set(JSON.parse(localStorage.getItem('voxflow_fav_voices') || '[]')),
+    favoriteVoices: new Set(readFavorites()),
     previewAudio: new Audio(),
     previewVoiceId: null,
     isPreviewPlaying: false,
@@ -197,6 +326,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     // STT Engine
     isRecording: false,
     mediaRecorder: null,
+    recMimeType: 'audio/webm',
     recChunks: [],
     recTimer: null,
     recSecs: 0,
@@ -241,7 +371,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     currentAbortController: null,
 
     // Library
-    library: JSON.parse(localStorage.getItem('voxflow_library') || '[]')
+    library: (() => {
+      const parsed = safeJsonParse('voxflow_library', []);
+      return Array.isArray(parsed) ? parsed : [];
+    })()
   };
 
   // Expose for testing & debug access
@@ -299,7 +432,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     btnModeStt: document.getElementById('btn-mode-stt'),
     viewTts: document.getElementById('view-tts'),
     viewStt: document.getElementById('view-stt'),
-    btnTheme: document.getElementById('btn-toggle-theme'),
+    btnTheme: document.getElementById('btn-theme-toggle') || document.getElementById('btn-toggle-theme'),
     btnOpenLib: document.getElementById('btn-open-library'),
     btnOpenSettings: document.getElementById('btn-open-settings'),
     btnInstallPwa: document.getElementById('btn-install-pwa'),
@@ -468,45 +601,278 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     toastDeck: document.getElementById('toast-deck')
   };
 
+  const DEFAULT_VOICE_KEY = 'voxflow_default_tts_voice';
+  const LEGACY_VOICE_KEY = 'nas.lastVoice';
+
+  const MODEL_ALIASES = {
+    'deepgram/flux-tts': 'deepgram/flux-tts:free',
+    'cartesia/sonic': 'cartesia/sonic-3.6',
+    'google/gemini-2.5-flash-preview-tts': 'google/gemini-2.5-flash-tts',
+    'gemini/tts': 'google/gemini-2.5-flash-tts',
+    'elevenlabs/turbo-v2.5': 'elevenlabs/multilingual-v2',
+    'voxtral-mini-tts-latest': 'mistral/voxtral-mini-tts',
+    'canopylabs/orpheus-v1-english': 'groq/orpheus-english',
+    'canopylabs/orpheus-arabic-saudi': 'groq/orpheus-arabic',
+    '@cf/myshell-ai/melotts': 'cloudflare/melotts',
+    'heygen/heygen-voice-1-turbo': 'heygen/heygen-voice-1-turbo:free',
+    'fish-audio/s3-pro': 'fish-audio/s3-pro:free',
+    'fish-audio/s2.1-pro-free': 'fish-audio/s2.1-pro-free:free'
+  };
+
+  function normalizeModelId(modelId) {
+    if (!modelId || typeof modelId !== 'string') return 'deepgram/flux-tts:free';
+    return MODEL_ALIASES[modelId] || modelId;
+  }
+
+  function getProviderForModel(modelId) {
+    const m = normalizeModelId(modelId);
+    if (m.includes('heygen')) return 'heygen';
+    if (m.includes('mistral') || m.includes('voxtral')) return 'mistral';
+    if (m.includes('elevenlabs')) return 'elevenlabs';
+    if (m.includes('cartesia')) return 'cartesia';
+    if (m.includes('gemini') || m.includes('google')) return 'gemini';
+    if (m.includes('groq') || m.includes('orpheus')) return 'groq';
+    if (m.includes('cloudflare') || m.includes('melotts')) return 'cloudflare';
+    if (m.includes('fish')) return 'fish';
+    return 'deepgram';
+  }
+
+  function getModelDisplayName(modelId) {
+    const m = normalizeModelId(modelId);
+    if (m.includes('heygen')) return 'HeyGen Voice Turbo';
+    if (m.includes('fish-audio/s3-pro')) return 'Fish Audio S3 Pro';
+    if (m.includes('fish')) return 'Fish S2.1 Pro';
+    if (m.includes('mistral') || m.includes('voxtral')) return 'Mistral Voxtral';
+    if (m.includes('elevenlabs')) return 'ElevenLabs Studio';
+    if (m.includes('cartesia')) return 'Cartesia Sonic';
+    if (m.includes('gemini') || m.includes('google')) return 'Google Gemini';
+    if (m.includes('groq/orpheus-english')) return 'Groq Orpheus EN';
+    if (m.includes('groq/orpheus-arabic')) return 'Groq Orpheus AR';
+    if (m.includes('cloudflare') || m.includes('melotts')) return 'Cloudflare Melo';
+    return 'Deepgram Flux';
+  }
+
+  function syncOledDeck(statusOverride = null) {
+    const engineTag = document.getElementById('oled-engine-tag');
+    if (engineTag) engineTag.textContent = getModelDisplayName(state.model).toUpperCase();
+
+    const voiceReadout = document.getElementById('oled-voice-readout');
+    if (voiceReadout) {
+      const nameText = (el.dockVoiceName && el.dockVoiceName.textContent) || state.voice || 'Alexis';
+      const metaText = (el.dockVoiceAccent && el.dockVoiceAccent.textContent) || '';
+      voiceReadout.textContent = `${nameText.toUpperCase()}${metaText ? ' // ' + metaText.toUpperCase() : ''} · ${state.speed.toFixed(2)}x`;
+    }
+
+    const stateText = document.getElementById('oled-state-text');
+    if (stateText) {
+      if (statusOverride) {
+        stateText.textContent = statusOverride;
+      } else if (state.isPlaying) {
+        stateText.textContent = 'PLAYING · ACTIVE';
+      } else if (state.currentUrl || state.continuousMasterUrl) {
+        stateText.textContent = 'BUFFER READY';
+      } else {
+        stateText.textContent = 'IDLE · 48 KHZ';
+      }
+    }
+  }
+
+  function resolveVoiceAndModel(voiceId, preferredModel = null) {
+    if (!voiceId || typeof voiceId !== 'string') return null;
+
+    // Normalize Mistral persona preview IDs (e.g. 'en_paul') to their default speakable emotion ID
+    const persona = MISTRAL_PERSONAS.find(p => p.id === voiceId);
+    if (persona) {
+      return {
+        voice: persona.defaultEmotion,
+        model: 'mistral/voxtral-mini-tts',
+        provider: 'mistral'
+      };
+    }
+
+    const all = getAllUnifiedVoices();
+    const normPreferred = preferredModel ? normalizeModelId(preferredModel) : null;
+
+    if (normPreferred) {
+      const exactMatch = all.find(v => v.id === voiceId && normalizeModelId(v.model) === normPreferred);
+      if (exactMatch) {
+        return {
+          voice: exactMatch.id,
+          model: normPreferred,
+          provider: getProviderForModel(normPreferred)
+        };
+      }
+    }
+
+    const unifiedMatch = all.find(v => v.id === voiceId);
+    if (unifiedMatch) {
+      const m = normalizeModelId(unifiedMatch.model);
+      return {
+        voice: unifiedMatch.id,
+        model: m,
+        provider: getProviderForModel(m)
+      };
+    }
+
+    const catalogMatch = Array.isArray(state.voicesCatalog)
+      ? state.voicesCatalog.find(v => v && v.id === voiceId)
+      : null;
+    if (catalogMatch) {
+      const m = normalizeModelId(catalogMatch.model || normPreferred || 'deepgram/flux-tts:free');
+      return {
+        voice: catalogMatch.id,
+        model: m,
+        provider: getProviderForModel(m)
+      };
+    }
+
+    return null;
+  }
+
+  function getCapacitorPreferences() {
+    return (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences)
+      ? window.Capacitor.Plugins.Preferences
+      : null;
+  }
+
+  function syncDefaultBadge() {
+    const badge = document.getElementById('dock-voice-default-badge');
+    if (!badge) return;
+    const saved = state.defaultVoice;
+    const isDefault = !!(saved && saved.voice === state.voice && normalizeModelId(saved.model) === normalizeModelId(state.model));
+    badge.classList.toggle('hidden', !isDefault);
+  }
+
+  function saveDefaultTtsVoice(voiceId, modelId) {
+    const resolved = resolveVoiceAndModel(voiceId, modelId || state.model);
+    if (!resolved) return null;
+    const entry = {
+      voice: resolved.voice,
+      model: resolved.model,
+      provider: resolved.provider,
+      updatedAt: Date.now()
+    };
+    state.defaultVoice = entry;
+    const json = JSON.stringify(entry);
+    try {
+      localStorage.setItem(DEFAULT_VOICE_KEY, json);
+      localStorage.setItem(LEGACY_VOICE_KEY, entry.voice);
+    } catch (_) {}
+
+    const prefs = getCapacitorPreferences();
+    if (prefs && typeof prefs.set === 'function') {
+      prefs.set({ key: DEFAULT_VOICE_KEY, value: json }).catch(() => {});
+      prefs.set({ key: LEGACY_VOICE_KEY, value: entry.voice }).catch(() => {});
+    }
+    syncDefaultBadge();
+    return entry;
+  }
+
+  function readSavedDefaultTtsVoiceSync() {
+    const parsed = safeJsonParse(DEFAULT_VOICE_KEY, null);
+    if (parsed && typeof parsed.voice === 'string' && parsed.voice) {
+      return {
+        voice: parsed.voice,
+        model: parsed.model ? normalizeModelId(parsed.model) : null,
+        provider: parsed.provider || null,
+        updatedAt: Number(parsed.updatedAt) || 0
+      };
+    }
+    try {
+      const legacy = localStorage.getItem(LEGACY_VOICE_KEY);
+      if (legacy && typeof legacy === 'string') {
+        return { voice: legacy, model: null, provider: null, updatedAt: 0 };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function hydrateDefaultTtsVoiceFromPreferences() {
+    const prefs = getCapacitorPreferences();
+    if (!prefs || typeof prefs.get !== 'function') return;
+    try {
+      let candidate = null;
+      const res = await prefs.get({ key: DEFAULT_VOICE_KEY });
+      if (res && res.value) {
+        try {
+          const parsed = JSON.parse(res.value);
+          if (parsed && typeof parsed.voice === 'string') {
+            candidate = {
+              voice: parsed.voice,
+              model: parsed.model ? normalizeModelId(parsed.model) : null,
+              provider: parsed.provider || null,
+              updatedAt: Number(parsed.updatedAt) || 0
+            };
+          }
+        } catch (_) {}
+      }
+      if (!candidate) {
+        const legacyRes = await prefs.get({ key: LEGACY_VOICE_KEY });
+        if (legacyRes && legacyRes.value) {
+          candidate = { voice: legacyRes.value, model: null, provider: null, updatedAt: 0 };
+        }
+      }
+      if (!candidate) return;
+      const localEntry = readSavedDefaultTtsVoiceSync();
+      if (!localEntry || candidate.updatedAt > (localEntry.updatedAt || 0)) {
+        const applied = applyVoiceSelection(candidate.voice, { modelId: candidate.model, persist: false });
+        if (applied) {
+          const json = JSON.stringify({ ...applied, updatedAt: candidate.updatedAt || Date.now() });
+          try {
+            localStorage.setItem(DEFAULT_VOICE_KEY, json);
+            localStorage.setItem(LEGACY_VOICE_KEY, applied.voice);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  function applyVoiceSelection(voiceId, { modelId = null, persist = true, closeDrawer = false } = {}) {
+    const resolved = resolveVoiceAndModel(voiceId, modelId || state.model);
+    if (!resolved) return null;
+
+    setModel(resolved.model, { preserveVoice: true, persist: false });
+    state.voice = resolved.voice;
+
+    if (persist) {
+      saveDefaultTtsVoice(resolved.voice, resolved.model);
+    } else {
+      state.defaultVoice = readSavedDefaultTtsVoiceSync() || {
+        voice: resolved.voice,
+        model: resolved.model,
+        provider: resolved.provider,
+        updatedAt: 0
+      };
+    }
+
+    syncVoicePill();
+    renderDrawerVoices();
+    if (closeDrawer) closeVoiceDrawer();
+    return resolved;
+  }
+
+  let resolveReadyPromise = null;
+  window.__VOX_READY_PROMISE = new Promise((resolve) => {
+    resolveReadyPromise = resolve;
+  });
+
   // --- Initial Launch ---
   async function init() {
-    setupTheme();
-    setupModeToggle();
-    setupGetAppMenu();
-    setupGenerateButton();
-    setupCanvasEvents();
-    setupScreenshotEvents();
-    setupUserScrollIntent();
-    setupInteractiveReader();
-    setupDockControls();
-    setupAudioPlayer();
-    setupVoiceDrawer();
-    setupSTTEngine();
-    setupLibrary();
-    setupApiModal();
-    setupSettingsModal();
-    setupShortcuts();
-    setupPreviewAudioListeners();
-    setupPWA();
-    setupModelsVoiceExplorer();
-
-    await loadServerStatus();
-    updateCanvasMetrics();
-    restoreScriptDraft();
-    renderLibraryItems();
     window.__VOXFLOW_STATE__ = state;
     window.__VOX_BRIDGE = {
       getVoices: getAllUnifiedVoices,
       getActiveVoiceId: () => state.voice,
-      selectVoice: (voiceId) => {
-        const all = getAllUnifiedVoices();
-        const match = all.find(v => v.id === voiceId);
-        if (match && match.model && state.model !== match.model) {
-          setModel(match.model);
+      getActiveModelId: () => state.model,
+      selectVoice: (voiceId, opts = {}) => {
+        const applied = applyVoiceSelection(voiceId, {
+          modelId: opts && opts.modelId ? opts.modelId : null,
+          persist: !opts || opts.persist !== false
+        });
+        if (!applied) {
+          state.voice = voiceId;
+          syncVoicePill();
+          renderDrawerVoices();
         }
-        state.voice = voiceId;
-        syncVoicePill();
-        renderDrawerVoices();
       },
       togglePlayback: () => {
         if (state.currentUrl || (state.playbackQueue && state.playbackQueue.totalExpected > 0)) {
@@ -519,6 +885,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         if (state.audioElement && !state.audioElement.paused) {
           state.userPaused = true;
           state.wantsPlayback = false;
+          clearTimeout(state.interruptTimer);
           state.audioElement.pause();
           state.isPlaying = false;
           if (el.dockBtnPlay) el.dockBtnPlay.classList.remove('playing');
@@ -553,6 +920,41 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         return false;
       }
     };
+
+    setupTheme();
+    setupModeToggle();
+    setupGetAppMenu();
+    setupGenerateButton();
+    setupCanvasEvents();
+    setupScreenshotEvents();
+    setupUserScrollIntent();
+    setupInteractiveReader();
+    setupDockControls();
+    setupAudioPlayer();
+    setupVoiceDrawer();
+    setupSTTEngine();
+    setupLibrary();
+    setupApiModal();
+    setupSettingsModal();
+    setupShortcuts();
+    setupPreviewAudioListeners();
+    setupPWA();
+    setupModelsVoiceExplorer();
+
+    // Restore persisted default TTS voice & model synchronously before network fetches
+    const savedVoice = readSavedDefaultTtsVoiceSync();
+    if (savedVoice) {
+      applyVoiceSelection(savedVoice.voice, { modelId: savedVoice.model, persist: false });
+    } else {
+      setModel(state.model, { preserveVoice: true, persist: false });
+    }
+
+    await loadServerStatus();
+    await hydrateDefaultTtsVoiceFromPreferences();
+    updateCanvasMetrics();
+    restoreScriptDraft();
+    renderLibraryItems();
+    if (typeof resolveReadyPromise === 'function') resolveReadyPromise(state);
     console.log('%c VoxFlow Neural Audio %c Built by A.T.M.R %c', 'background:#18181b;color:#f59e0b;font-weight:700;padding:4px 8px;border-radius:4px 0 0 4px;font-family:sans-serif;', 'background:#f59e0b;color:#0e0f11;font-weight:800;padding:4px 8px;border-radius:0 4px 4px 0;font-family:sans-serif;', '');
   }
 
@@ -587,18 +989,21 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     localStorage.setItem('voxflow_theme', normalized);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#131416' : '#F3F1EC');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#151619' : '#E6E7E9');
 
     const themeDesc = document.getElementById('settings-theme-desc');
-    if (themeDesc) themeDesc.textContent = isDark ? 'Studio Graphite Dark' : 'Warm Paper Light';
+    if (themeDesc) themeDesc.textContent = isDark ? 'Graphite Field Dark' : 'Anodized Aluminum Light';
     const themeBtn = document.getElementById('btn-settings-theme');
-    if (themeBtn) themeBtn.textContent = isDark ? 'Switch to Light' : 'Switch to Dark';
+    if (themeBtn) themeBtn.textContent = isDark ? 'Light Chassis' : 'Dark Chassis';
+    if (el.btnTheme) {
+      el.btnTheme.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
 
     try {
       const StatusBar = window.Capacitor?.Plugins?.StatusBar;
       if (StatusBar) {
         StatusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' }).catch(() => {});
-        StatusBar.setBackgroundColor({ color: isDark ? '#131416' : '#F3F1EC' }).catch(() => {});
+        StatusBar.setBackgroundColor({ color: isDark ? '#151619' : '#E6E7E9' }).catch(() => {});
       }
     } catch (_) {}
 
@@ -616,13 +1021,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       applyTheme(isDark ? 'light' : 'dark');
     };
 
-    if (el.btnTheme) {
-      el.btnTheme.addEventListener('click', toggleHandler);
-    }
-    const settingsThemeBtn = document.getElementById('btn-settings-theme');
-    if (settingsThemeBtn) {
-      settingsThemeBtn.addEventListener('click', toggleHandler);
-    }
+    const themeButtons = [
+      document.getElementById('btn-theme-toggle'),
+      document.getElementById('btn-toggle-theme'),
+      document.getElementById('btn-settings-theme')
+    ].filter(Boolean);
+    const seen = new Set();
+    themeButtons.forEach(btn => {
+      if (seen.has(btn)) return;
+      seen.add(btn);
+      btn.addEventListener('click', toggleHandler);
+    });
   }
 
   // --- Primary Generate button: spinner, platform-correct shortcut hint ---
@@ -697,6 +1106,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
     if (tabId === 'models') {
       setupModelsVoiceExplorer();
+    }
+    if (tabId === 'studio') {
+      syncModelUI(state.model);
+      syncVoicePill();
     }
   }
 
@@ -811,7 +1224,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           if (vRes.ok) {
             const vData = await vRes.json();
             if (vData.voices && vData.voices.length > 0) {
-              state.voicesCatalog = vData.voices;
+              state.voicesCatalog = vData.voices.map(v => (
+                v && v.model ? { ...v, model: normalizeModelId(v.model) } : v
+              ));
             }
           }
         } catch (vErr) {
@@ -827,6 +1242,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         }
 
         updateStatusIndicators();
+        syncModelUI(state.model);
         syncVoicePill();
         renderDrawerVoices();
       }
@@ -925,7 +1341,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   function resetScreenshotModal() {
     activeScreenshotFile = null;
     if (el.screenshotFileInput) el.screenshotFileInput.value = '';
-    if (el.screenshotPreviewImg) el.screenshotPreviewImg.src = '';
+    if (el.screenshotPreviewImg) el.screenshotPreviewImg.removeAttribute('src');
     if (el.screenshotPreviewWrap) el.screenshotPreviewWrap.classList.add('hidden');
     if (el.screenshotDropPrompt) el.screenshotDropPrompt.classList.remove('hidden');
     if (el.btnExtractScreenshot) {
@@ -1030,6 +1446,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
     if (el.btnRemoveScreenshot) {
       el.btnRemoveScreenshot.addEventListener('click', (e) => {
+        e.preventDefault();
         e.stopPropagation();
         resetScreenshotModal();
       });
@@ -1310,6 +1727,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     el.btnClear.addEventListener('click', () => {
       el.textInput.value = '';
       updateCanvasMetrics();
+      saveScriptDraft();
       el.textInput.focus();
     });
 
@@ -1458,16 +1876,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     // Engine Category Filter in Models Tab
     document.querySelectorAll('.models-filter-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        const cat = tab.getAttribute('data-cat');
-        document.querySelectorAll('.models-filter-tab').forEach(t => {
-          t.classList.toggle('is-active', t === tab);
-        });
-
-        document.querySelectorAll('.engine-card, .engine-row').forEach(row => {
-          const cats = (row.dataset.category || 'tts').split(/\s+/);
-          const visible = cat === 'all' || cats.includes(cat);
-          row.classList.toggle('hidden', !visible);
-        });
+        const cat = tab.getAttribute('data-cat') || 'all';
+        state.modelsFilter = cat;
+        applyModelsFilter(cat);
       });
     });
 
@@ -1535,6 +1946,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
   }
 
+  function applyModelsFilter(cat = state.modelsFilter || 'all') {
+    document.querySelectorAll('.models-filter-tab').forEach(t => {
+      t.classList.toggle('is-active', (t.getAttribute('data-cat') || 'all') === cat);
+    });
+    document.querySelectorAll('.engine-card, .engine-row').forEach(row => {
+      const cats = (row.dataset.category || 'tts').split(/\s+/);
+      const visible = cat === 'all' || cats.includes(cat);
+      row.classList.toggle('hidden', !visible);
+    });
+  }
+
   // --- Dynamic Models Voice Explorer (Audition & Favorites for All Providers) ---
   function setupModelsVoiceExplorer() {
     const list = document.getElementById('engines-cards-list');
@@ -1594,7 +2016,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         badge: 'Emotions',
         desc: '4 Personas · 30 Emotional Vocal Shades',
         voices: MISTRAL_PERSONAS.map(p => ({
-          id: p.previewId,
+          id: p.defaultEmotion,
+          previewId: p.previewId,
+          personaId: p.id,
           name: p.name,
           gender: p.gender,
           accent: p.accent,
@@ -1612,12 +2036,30 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         voices: DEFAULT_CLOUDFLARE_VOICES
       },
       {
+        id: 'heygen',
+        category: 'tts',
+        name: 'HeyGen Voice Turbo (Free)',
+        model: 'heygen/heygen-voice-1-turbo:free',
+        badge: '44.1K WAV',
+        desc: 'OpenRouter Free · 24 Voices',
+        voices: DEFAULT_HEYGEN_VOICES
+      },
+      {
+        id: 'fish',
+        category: 'tts',
+        name: 'Fish Audio S3 Pro & S2.1',
+        model: 'fish-audio/s3-pro:free',
+        badge: 'S3 Pro',
+        desc: 'OpenRouter Free · Multilingual',
+        voices: DEFAULT_FISH_VOICES
+      },
+      {
         id: 'whisper',
         category: 'stt',
         name: 'Groq Whisper Large v3 Turbo',
         model: null,
         badge: 'STT · Align',
-        desc: 'High-speed audio transcription & word-level karaoke timestamps',
+        desc: 'Speech recognition & word timestamps',
         voices: []
       }
     ];
@@ -1630,6 +2072,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       deepgram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 9v6M22 12h-2"/></svg>',
       mistral: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>',
       cloudflare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+      heygen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
+      fish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l3-6 4 12 4-8 3 4h2"/></svg>',
       whisper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h2l2-4 2 7 2-5 1.5 2H21"/></svg>'
     };
 
@@ -1674,8 +2118,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       accordion.className = 'vx-accordion-grid hidden';
 
       prov.voices.forEach(v => {
-        const isFav = state.favoriteVoices.has(v.id);
-        const isCurrentPreview = state.previewVoiceId === v.id && state.isPreviewPlaying;
+        const isFav = state.favoriteVoices.has(v.id) || (v.personaId && state.favoriteVoices.has(v.personaId));
+        const previewKey = v.previewId || v.id;
+        const isCurrentPreview = state.previewVoiceId === previewKey && state.isPreviewPlaying;
 
         const voiceItem = document.createElement('div');
         voiceItem.className = 'vx-voice-mini';
@@ -1688,7 +2133,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
             </div>
           </div>
           <div class="vx-voice-mini__acts">
-            <button class="voice-preview-btn ${isCurrentPreview ? 'playing' : ''}" data-voice-id="${v.id}" type="button" title="Audition Voice">
+            <button class="voice-preview-btn ${isCurrentPreview ? 'playing' : ''}" data-voice-id="${previewKey}" type="button" title="Audition Voice">
               <svg class="preview-icon-play ${isCurrentPreview ? 'hidden' : ''}" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               <svg class="preview-icon-pause ${isCurrentPreview ? '' : 'hidden'}" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
             </button>
@@ -1701,7 +2146,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
         voiceItem.querySelector('.voice-preview-btn').addEventListener('click', (e) => {
           e.stopPropagation();
-          playVoicePreview(v.id, e);
+          playVoicePreview(previewKey, e);
         });
 
         voiceItem.querySelector('.voice-fav-btn').addEventListener('click', (e) => {
@@ -1711,10 +2156,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
         voiceItem.querySelector('.btn-use-voice').addEventListener('click', (e) => {
           e.stopPropagation();
-          state.voice = v.id;
-          const targetModel = (v.model && v.model.includes('arabic')) ? 'groq/orpheus-arabic' : prov.model;
-          if (targetModel) setModel(targetModel);
-          syncVoicePill();
+          const targetModel = v.model
+            ? (v.model.includes('arabic') ? 'groq/orpheus-arabic' : v.model)
+            : prov.model;
+          applyVoiceSelection(v.id, { modelId: targetModel, persist: true });
           switchTab('studio');
         });
 
@@ -1732,6 +2177,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       card.appendChild(accordion);
       list.appendChild(card);
     });
+
+    applyModelsFilter(state.modelsFilter || 'all');
   }
 
   function cancelGeneration() {
@@ -1765,79 +2212,86 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     showToast('Generation cancelled', 'info', 2000);
   }
 
-  function setModel(modelId) {
-    state.model = modelId;
-    const isFish = modelId && modelId.includes('fish');
-    const isMistral = modelId && (modelId.includes('mistral') || modelId.includes('voxtral'));
-    const isElevenLabs = modelId && modelId.includes('elevenlabs');
-    const isCartesia = modelId && modelId.includes('cartesia');
-    const isGemini = modelId && (modelId.includes('gemini') || modelId.includes('google'));
-    const isGroqEn = modelId && modelId.includes('groq/orpheus-english');
-    const isGroqAr = modelId && modelId.includes('groq/orpheus-arabic');
-    const isCloudflare = modelId && (modelId.includes('cloudflare') || modelId.includes('melotts'));
+  function syncModelUI(modelId) {
+    const normalized = normalizeModelId(modelId);
 
-    if (isFish) {
-      el.dockModelName.textContent = 'Fish S2.1 Pro';
-    } else if (isMistral) {
-      el.dockModelName.textContent = 'Mistral Voxtral';
-    } else if (isElevenLabs) {
-      el.dockModelName.textContent = 'ElevenLabs Studio';
-    } else if (isCartesia) {
-      el.dockModelName.textContent = 'Cartesia Sonic';
-    } else if (isGemini) {
-      el.dockModelName.textContent = 'Google Gemini';
-    } else if (isGroqEn) {
-      el.dockModelName.textContent = 'Groq Orpheus EN';
-    } else if (isGroqAr) {
-      el.dockModelName.textContent = 'Groq Orpheus AR';
-    } else if (isCloudflare) {
-      el.dockModelName.textContent = 'Cloudflare Melo';
-    } else {
-      el.dockModelName.textContent = 'Deepgram Flux';
+    if (el.dockModelName) {
+      el.dockModelName.textContent = getModelDisplayName(normalized);
     }
 
-    el.menuModelSelect.querySelectorAll('.dropdown-item').forEach(item => {
-      const itemModel = item.getAttribute('data-model');
-      item.classList.toggle('active', itemModel === modelId);
-    });
+    if (el.menuModelSelect) {
+      el.menuModelSelect.querySelectorAll('.dropdown-item').forEach(item => {
+        const itemModel = normalizeModelId(item.getAttribute('data-model'));
+        item.classList.toggle('active', itemModel === normalized);
+      });
+    }
 
-    el.dockVoicePill.style.pointerEvents = 'auto';
-    el.dockVoicePill.style.opacity = '1';
+    if (el.dockVoicePill) {
+      el.dockVoicePill.style.pointerEvents = 'auto';
+      el.dockVoicePill.style.opacity = '1';
+    }
+    syncOledDeck();
+  }
 
-    if (isFish) {
-      state.voice = 'alloy';
-    } else if (isMistral) {
-      if (!state.voice || (!state.voice.startsWith('en_paul') && !state.voice.startsWith('gb_') && !state.voice.startsWith('fr_marie'))) {
-        state.voice = 'en_paul_happy';
+  function setModel(modelId, { preserveVoice = false, persist = true } = {}) {
+    const normalized = normalizeModelId(modelId);
+    state.model = normalized;
+    syncModelUI(normalized);
+
+    const isHeyGen = normalized.includes('heygen');
+    const isFish = normalized.includes('fish');
+    const isMistral = normalized.includes('mistral') || normalized.includes('voxtral');
+    const isElevenLabs = normalized.includes('elevenlabs');
+    const isCartesia = normalized.includes('cartesia');
+    const isGemini = normalized.includes('gemini') || normalized.includes('google');
+    const isGroqEn = normalized.includes('groq/orpheus-english');
+    const isGroqAr = normalized.includes('groq/orpheus-arabic');
+    const isCloudflare = normalized.includes('cloudflare') || normalized.includes('melotts');
+
+    if (!preserveVoice) {
+      if (isHeyGen) {
+        if (!state.voice || !DEFAULT_HEYGEN_VOICES.some(v => v.id === state.voice)) {
+          state.voice = 'nadine';
+        }
+      } else if (isFish) {
+        state.voice = 'alloy';
+      } else if (isMistral) {
+        if (!state.voice || (!state.voice.startsWith('en_paul_') && !state.voice.startsWith('gb_jane_') && !state.voice.startsWith('gb_oliver_') && !state.voice.startsWith('fr_marie_'))) {
+          state.voice = 'en_paul_happy';
+        }
+      } else if (isElevenLabs) {
+        if (!state.voice || !DEFAULT_ELEVENLABS_VOICES.some(v => v.id === state.voice)) {
+          state.voice = 'CwhRBWXzGAHq8TQ4Fs17'; // Roger
+        }
+      } else if (isCartesia) {
+        if (!state.voice || !DEFAULT_CARTESIA_VOICES.some(v => v.id === state.voice)) {
+          state.voice = '95856005-0332-41b0-935f-352e296aa0df';
+        }
+      } else if (isGemini) {
+        if (!state.voice || !DEFAULT_GEMINI_VOICES.some(v => v.id === state.voice)) {
+          state.voice = 'Puck';
+        }
+      } else if (isGroqEn) {
+        if (!state.voice || !DEFAULT_GROQ_ORPHEUS_VOICES.some(v => v.id === state.voice && v.model.includes('english'))) {
+          state.voice = 'autumn';
+        }
+      } else if (isGroqAr) {
+        if (!state.voice || !DEFAULT_GROQ_ORPHEUS_VOICES.some(v => v.id === state.voice && v.model.includes('arabic'))) {
+          state.voice = 'abdullah';
+        }
+      } else if (isCloudflare) {
+        if (!state.voice || !DEFAULT_CLOUDFLARE_VOICES.some(v => v.id === state.voice)) {
+          state.voice = 'en-us';
+        }
+      } else {
+        if (!state.voice || !state.voice.startsWith('flux-')) {
+          state.voice = 'flux-alexis-en';
+        }
       }
-    } else if (isElevenLabs) {
-      if (!state.voice || !DEFAULT_ELEVENLABS_VOICES.some(v => v.id === state.voice)) {
-        state.voice = 'CwhRBWXzGAHq8TQ4Fs17'; // Roger
-      }
-    } else if (isCartesia) {
-      if (!state.voice || !DEFAULT_CARTESIA_VOICES.some(v => v.id === state.voice)) {
-        state.voice = '95856005-0332-41b0-935f-352e296aa0df';
-      }
-    } else if (isGemini) {
-      if (!state.voice || !DEFAULT_GEMINI_VOICES.some(v => v.id === state.voice)) {
-        state.voice = 'Puck';
-      }
-    } else if (isGroqEn) {
-      if (!state.voice || !DEFAULT_GROQ_ORPHEUS_VOICES.some(v => v.id === state.voice && v.model.includes('english'))) {
-        state.voice = 'autumn';
-      }
-    } else if (isGroqAr) {
-      if (!state.voice || !DEFAULT_GROQ_ORPHEUS_VOICES.some(v => v.id === state.voice && v.model.includes('arabic'))) {
-        state.voice = 'abdullah';
-      }
-    } else if (isCloudflare) {
-      if (!state.voice || !DEFAULT_CLOUDFLARE_VOICES.some(v => v.id === state.voice)) {
-        state.voice = 'en-us';
-      }
-    } else {
-      if (!state.voice || !state.voice.startsWith('flux-')) {
-        state.voice = 'flux-alexis-en';
-      }
+    }
+
+    if (persist) {
+      saveDefaultTtsVoice(state.voice, state.model);
     }
 
     syncVoicePill();
@@ -1870,101 +2324,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       state.audioElement.preservesPitch = true;
     }
     updateCanvasMetrics();
+    syncOledDeck();
   }
 
-  // --- Mistral Voxtral 4-Persona Hierarchy ---
-  const MISTRAL_PERSONAS = [
-    {
-      id: 'en_paul',
-      name: 'Paul',
-      gender: 'Male',
-      accent: 'US English',
-      tone: 'Sunny, easygoing & expressive',
-      recommended: true,
-      previewId: 'en_paul',
-      defaultEmotion: 'en_paul_happy',
-      emotions: [
-        { id: 'en_paul_happy', label: 'Happy' },
-        { id: 'en_paul_excited', label: 'Excited' },
-        { id: 'en_paul_confident', label: 'Confident' },
-        { id: 'en_paul_cheerful', label: 'Cheerful' },
-        { id: 'en_paul_neutral', label: 'Neutral' },
-        { id: 'en_paul_frustrated', label: 'Frustrated' },
-        { id: 'en_paul_sad', label: 'Sad' },
-        { id: 'en_paul_angry', label: 'Angry' }
-      ]
-    },
-    {
-      id: 'gb_jane',
-      name: 'Jane',
-      gender: 'Female',
-      accent: 'British English',
-      tone: 'Poised, sharp & sarcastic',
-      recommended: true,
-      previewId: 'gb_jane',
-      defaultEmotion: 'gb_jane_confident',
-      emotions: [
-        { id: 'gb_jane_confident', label: 'Confident' },
-        { id: 'gb_jane_sarcasm', label: 'Sarcastic' },
-        { id: 'gb_jane_curious', label: 'Curious' },
-        { id: 'gb_jane_neutral', label: 'Neutral' },
-        { id: 'gb_jane_confused', label: 'Confused' },
-        { id: 'gb_jane_frustrated', label: 'Frustrated' },
-        { id: 'gb_jane_jealousy', label: 'Jealousy' },
-        { id: 'gb_jane_sad', label: 'Sad' },
-        { id: 'gb_jane_shameful', label: 'Shameful' }
-      ]
-    },
-    {
-      id: 'gb_oliver',
-      name: 'Oliver',
-      gender: 'Male',
-      accent: 'British English',
-      tone: 'Assured, articulate & warm',
-      recommended: true,
-      previewId: 'gb_oliver',
-      defaultEmotion: 'gb_oliver_confident',
-      emotions: [
-        { id: 'gb_oliver_confident', label: 'Confident' },
-        { id: 'gb_oliver_cheerful', label: 'Cheerful' },
-        { id: 'gb_oliver_excited', label: 'Excited' },
-        { id: 'gb_oliver_curious', label: 'Curious' },
-        { id: 'gb_oliver_neutral', label: 'Neutral' },
-        { id: 'gb_oliver_sad', label: 'Sad' },
-        { id: 'gb_oliver_angry', label: 'Angry' }
-      ]
-    },
-    {
-      id: 'fr_marie',
-      name: 'Marie',
-      gender: 'Female',
-      accent: 'French Accent',
-      tone: 'Joyful, radiant & expressive',
-      recommended: true,
-      previewId: 'fr_marie',
-      defaultEmotion: 'fr_marie_happy',
-      emotions: [
-        { id: 'fr_marie_happy', label: 'Happy' },
-        { id: 'fr_marie_excited', label: 'Excited' },
-        { id: 'fr_marie_curious', label: 'Curious' },
-        { id: 'fr_marie_neutral', label: 'Neutral' },
-        { id: 'fr_marie_sad', label: 'Sad' },
-        { id: 'fr_marie_angry', label: 'Angry' }
-      ]
-    }
-  ];
-
   function getActiveProvider() {
-    if (state.model) {
-      if (state.model.includes('mistral') || state.model.includes('voxtral')) return 'mistral';
-      if (state.model.includes('elevenlabs')) return 'elevenlabs';
-      if (state.model.includes('cartesia')) return 'cartesia';
-      if (state.model.includes('gemini') || state.model.includes('google')) return 'gemini';
-      if (state.model.includes('groq') || state.model.includes('orpheus')) return 'groq';
-      if (state.model.includes('cloudflare') || state.model.includes('melotts')) return 'cloudflare';
-      if (state.model.includes('fish')) return 'fish';
-    }
-    return 'deepgram';
+    return getProviderForModel(state.model);
   }
 
   function getPersonaForVoice(voiceId) {
@@ -2005,6 +2369,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         model: v.model && v.model.includes('arabic') ? 'groq/orpheus-arabic' : 'groq/orpheus-english'
       })),
       ...DEFAULT_CLOUDFLARE_VOICES.map(v => ({ ...v, language: v.accent, provider: 'Cloudflare MeloTTS', model: 'cloudflare/melotts' })),
+      ...DEFAULT_HEYGEN_VOICES.map(v => ({ ...v, language: v.accent, provider: 'HeyGen', model: 'heygen/heygen-voice-1-turbo:free' })),
+      { id: 'alloy', name: 'Fish S3 Pro Multi', gender: 'Adaptive', accent: 'Multilingual', language: 'Multilingual', tone: '44.1 kHz Studio Expressive', provider: 'Fish Audio', model: 'fish-audio/s3-pro:free' },
       { id: 'alloy', name: 'S2.1 Multi-Voice', gender: 'Adaptive', accent: 'Multilingual', language: 'Multilingual', tone: 'Expressive Neural', provider: 'Fish Audio', model: 'fish-audio/s2.1-pro-free:free' }
     ];
   }
@@ -2032,14 +2398,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       btn.textContent = emo.label;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        state.voice = emo.id;
-        syncVoicePill();
+        applyVoiceSelection(emo.id, { modelId: 'mistral/voxtral-mini-tts', persist: true });
       });
       chipsEl.appendChild(btn);
     });
   }
 
   function syncVoicePill() {
+    syncDefaultBadge();
     if (typeof window.__VOX_BRIDGE_ON_VOICE === 'function') {
       window.__VOX_BRIDGE_ON_VOICE(state.voice);
     }
@@ -2051,15 +2417,27 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceAccent.textContent = `${persona.accent.split(' ')[0]} · ${emotion ? emotion.label : 'Expressive'}`;
       el.dockVoiceAvatar.textContent = persona.name[0];
       renderInlineEmotionRack(persona);
+      syncOledDeck();
       return;
     }
 
     renderInlineEmotionRack(null);
 
+    if (provider === 'heygen') {
+      const v = DEFAULT_HEYGEN_VOICES.find(item => item.id === state.voice) || DEFAULT_HEYGEN_VOICES[0];
+      el.dockVoiceName.textContent = v.name;
+      el.dockVoiceAccent.textContent = `${(v.accent || 'HeyGen').split(' ')[0]} · ${v.gender || 'Voice'}`;
+      el.dockVoiceAvatar.textContent = v.name[0];
+      syncOledDeck();
+      return;
+    }
+
     if (provider === 'fish') {
-      el.dockVoiceName.textContent = 'S2.1 Multi';
-      el.dockVoiceAccent.textContent = 'Expressive';
+      const isS3 = state.model && state.model.includes('s3-pro');
+      el.dockVoiceName.textContent = isS3 ? 'Fish S3 Pro' : 'S2.1 Multi';
+      el.dockVoiceAccent.textContent = isS3 ? '44.1kHz Studio' : 'Expressive';
       el.dockVoiceAvatar.textContent = 'F';
+      syncOledDeck();
       return;
     }
 
@@ -2068,6 +2446,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceName.textContent = v.name;
       el.dockVoiceAccent.textContent = `${(v.accent || 'Studio').split(' ')[0]} · ${v.gender || 'Voice'}`;
       el.dockVoiceAvatar.textContent = v.name[0];
+      syncOledDeck();
       return;
     }
 
@@ -2076,6 +2455,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceName.textContent = v.name;
       el.dockVoiceAccent.textContent = `${(v.accent || 'Sonic').split(' ')[0]} · ${v.gender || 'Voice'}`;
       el.dockVoiceAvatar.textContent = v.name[0];
+      syncOledDeck();
       return;
     }
 
@@ -2084,6 +2464,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceName.textContent = v.name;
       el.dockVoiceAccent.textContent = `${(v.accent || 'Gemini').split(' ')[0]} · ${v.gender || 'Voice'}`;
       el.dockVoiceAvatar.textContent = v.name[0];
+      syncOledDeck();
       return;
     }
 
@@ -2092,6 +2473,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceName.textContent = v.name.split(' ')[0];
       el.dockVoiceAccent.textContent = `${(v.accent || 'Groq').split(' ')[0]} · ${v.gender || 'Voice'}`;
       el.dockVoiceAvatar.textContent = v.name[0];
+      syncOledDeck();
       return;
     }
 
@@ -2100,6 +2482,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceName.textContent = v.name;
       el.dockVoiceAccent.textContent = `${(v.accent || 'Global').split(' ')[0]} · Edge`;
       el.dockVoiceAvatar.textContent = 'M';
+      syncOledDeck();
       return;
     }
 
@@ -2115,6 +2498,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockVoiceAccent.textContent = 'US · Female';
       el.dockVoiceAvatar.textContent = 'A';
     }
+    syncOledDeck();
   }
 
   // --- Voice Drawer Slide-Over ---
@@ -2126,29 +2510,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     el.voiceSearchField.addEventListener('input', renderDrawerVoices);
 
-    // Strict Provider Switcher Tabs in Drawer
+    // Provider browsing tabs in Drawer (browse without mutating active voice/model until a voice is chosen)
     if (el.drawerProviderTabs) {
       el.drawerProviderTabs.querySelectorAll('.provider-tab-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const target = btn.getAttribute('data-provider');
-          if (target === 'mistral') {
-            setModel('mistral/voxtral-mini-tts');
-          } else if (target === 'elevenlabs') {
-            setModel('elevenlabs/multilingual-v2');
-          } else if (target === 'cartesia') {
-            setModel('cartesia/sonic-3.6');
-          } else if (target === 'gemini') {
-            setModel('google/gemini-2.5-flash-tts');
-          } else if (target === 'groq') {
-            setModel('groq/orpheus-english');
-          } else if (target === 'cloudflare') {
-            setModel('cloudflare/melotts');
-          } else if (target === 'fish') {
-            setModel('fish-audio/s2.1-pro-free:free');
-          } else {
-            setModel('deepgram/flux-tts:free');
-          }
+          const target = btn.getAttribute('data-provider') || 'deepgram';
+          state.drawerProvider = target;
           state.voiceFilter = 'all';
           renderDrawerVoices();
         });
@@ -2169,12 +2537,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   }
 
   function openVoiceDrawer() {
+    state.drawerProvider = getActiveProvider();
     el.voiceDrawerBackdrop.classList.remove('hidden');
     renderDrawerVoices();
     el.voiceSearchField.focus();
   }
 
   function closeVoiceDrawer() {
+    state.drawerProvider = null;
     el.voiceDrawerBackdrop.classList.add('hidden');
     // Stop any voice preview playback when drawer closes
     if (state.previewAudio && !state.previewAudio.paused) {
@@ -2192,14 +2562,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
   function toggleVoiceFavorite(voiceId, e) {
     if (e) e.stopPropagation();
-    if (state.favoriteVoices.has(voiceId)) {
-      state.favoriteVoices.delete(voiceId);
-      showToast('Removed from favorites', 'info', 1400);
-    } else {
-      state.favoriteVoices.add(voiceId);
-      showToast('Added to favorites', 'success', 1400);
+    const wasFav = state.favoriteVoices.has(voiceId);
+    const updated = toggleFavorite(voiceId);
+    state.favoriteVoices = new Set(updated);
+    showToast(wasFav ? 'Removed from favorites' : 'Added to favorites', wasFav ? 'info' : 'success', 1400);
+    if (typeof window.__VOX_BRIDGE_ON_FAVORITES === 'function') {
+      window.__VOX_BRIDGE_ON_FAVORITES();
     }
-    localStorage.setItem('voxflow_fav_voices', JSON.stringify([...state.favoriteVoices]));
     updateFavBadge();
     renderDrawerVoices();
   }
@@ -2222,8 +2591,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       return;
     }
 
-    // Stop main audio player if playing to prevent collision
-    if (state.audioElement && !state.audioElement.paused) {
+    // Stop main audio player cleanly so the pause watchdog does not resume over the preview
+    if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
+      window.__VOX_BRIDGE.pauseMainPlayer();
+    } else if (state.audioElement && !state.audioElement.paused) {
+      state.userPaused = true;
+      state.wantsPlayback = false;
+      clearTimeout(state.interruptTimer);
       state.audioElement.pause();
     }
 
@@ -2302,7 +2676,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       gemini: `<button class="filter-pill ${current === 'all' ? 'active' : ''}" data-filter="all" type="button">All Voices (5)</button>${favPill}<button class="filter-pill ${current === 'Female' ? 'active' : ''}" data-filter="Female" type="button">Female</button><button class="filter-pill ${current === 'Male' ? 'active' : ''}" data-filter="Male" type="button">Male</button>`,
       groq: `<button class="filter-pill ${current === 'all' ? 'active' : ''}" data-filter="all" type="button">All Voices (12)</button>${favPill}<button class="filter-pill ${current === 'English' ? 'active' : ''}" data-filter="English" type="button">English (6)</button><button class="filter-pill ${current === 'Arabic' ? 'active' : ''}" data-filter="Arabic" type="button">Saudi Arabic (6)</button><button class="filter-pill ${current === 'Female' ? 'active' : ''}" data-filter="Female" type="button">Female</button><button class="filter-pill ${current === 'Male' ? 'active' : ''}" data-filter="Male" type="button">Male</button>`,
       cloudflare: `<button class="filter-pill ${current === 'all' ? 'active' : ''}" data-filter="all" type="button">All Accents (9)</button>${favPill}`,
-      fish: `<button class="filter-pill active" data-filter="all" type="button">All Voices (1)</button>`,
+      heygen: `<button class="filter-pill ${current === 'all' ? 'active' : ''}" data-filter="all" type="button">All Voices (24)</button>${favPill}<button class="filter-pill ${current === 'Female' ? 'active' : ''}" data-filter="Female" type="button">Female</button><button class="filter-pill ${current === 'Male' ? 'active' : ''}" data-filter="Male" type="button">Male</button><button class="filter-pill ${current === 'recommended' ? 'active' : ''}" data-filter="recommended" type="button">Primary (10)</button>`,
+      fish: `<button class="filter-pill active" data-filter="all" type="button">All Models (2)</button>`,
       deepgram: `<button class="filter-pill ${current === 'all' ? 'active' : ''}" data-filter="all" type="button">All Voices (36)</button>${favPill}<button class="filter-pill ${current === 'Female' ? 'active' : ''}" data-filter="Female" type="button">Female</button><button class="filter-pill ${current === 'Male' ? 'active' : ''}" data-filter="Male" type="button">Male</button><button class="filter-pill ${current === 'recommended' ? 'active' : ''}" data-filter="recommended" type="button">Curated Picks</button>`
     };
 
@@ -2344,7 +2719,6 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       card.addEventListener('click', (e) => {
         if (e.target.closest('.card-actions')) return;
         onSelect(v);
-        syncVoicePill();
         closeVoiceDrawer();
       });
 
@@ -2360,7 +2734,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (!grid) return;
     const query = (el.voiceSearchField.value || '').trim().toLowerCase();
     const filter = state.voiceFilter || 'all';
-    const provider = getActiveProvider();
+    const provider = state.drawerProvider || getActiveProvider();
 
     updateFavBadge();
 
@@ -2373,7 +2747,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     const providerMeta = {
       mistral: { badge: 'Mistral Voxtral', title: 'Select Persona & Emotion' },
       elevenlabs: { badge: 'ElevenLabs Studio', title: 'Select Studio Voice' },
-      fish: { badge: 'Fish Audio', title: 'Select Fish Audio Voice' },
+      heygen: { badge: 'HeyGen Voice Turbo', title: 'Select HeyGen Voice' },
+      fish: { badge: 'Fish Audio', title: 'Select Fish Audio Engine' },
       cartesia: { badge: 'Cartesia Sonic', title: 'Select Sonic Voice' },
       gemini: { badge: 'Google Gemini', title: 'Select Gemini Voice Actor' },
       groq: { badge: 'Groq Orpheus', title: 'Select Orpheus Voice' },
@@ -2456,14 +2831,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           chip.setAttribute('data-voice-id', emo.id);
           chip.addEventListener('click', (e) => {
             e.stopPropagation();
-            state.voice = emo.id;
-            syncVoicePill();
-            chipsWrap.querySelectorAll('.emotion-chip').forEach(c => c.classList.remove('active'));
-            chip.classList.add('active');
-            const tag = headerRow.querySelector('.persona-selected-emotion-tag');
-            if (tag) tag.textContent = emo.label;
-            document.querySelectorAll('.persona-card').forEach(pc => pc.classList.remove('active'));
-            card.classList.add('active');
+            applyVoiceSelection(emo.id, { modelId: 'mistral/voxtral-mini-tts', persist: true });
           });
           chipsWrap.appendChild(chip);
         });
@@ -2472,9 +2840,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
         headerRow.addEventListener('click', (e) => {
           if (e.target.closest('.persona-actions')) return;
-          state.voice = currentActiveEmotion ? currentActiveEmotion.id : p.defaultEmotion;
-          syncVoicePill();
-          closeVoiceDrawer();
+          const chosenId = currentActiveEmotion ? currentActiveEmotion.id : p.defaultEmotion;
+          applyVoiceSelection(chosenId, { modelId: 'mistral/voxtral-mini-tts', persist: true, closeDrawer: true });
         });
 
         headerRow.querySelector('.voice-preview-btn').addEventListener('click', (e) => playVoicePreview(p.previewId, e));
@@ -2500,12 +2867,25 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       return true;
     });
 
+    if (provider === 'heygen') {
+      const list = baseFilter(DEFAULT_HEYGEN_VOICES);
+      el.drawerVoiceCount.textContent = `${list.length} HeyGen Voices`;
+      if (!list.length) return renderEmptyState(grid, filter);
+      appendVoiceCardList(grid, list, {
+        badgeForVoice: (v) => v.recommended ? '44.1K WAV' : 'Studio',
+        onSelect: (v) => {
+          applyVoiceSelection(v.id, { modelId: 'heygen/heygen-voice-1-turbo:free', persist: true });
+        }
+      });
+      return;
+    }
+
     if (provider === 'fish') {
-      el.drawerVoiceCount.textContent = '1 Voice Available';
-      appendVoiceCardList(grid, [{ id: 'alloy', name: 'Fish Audio S2.1 Pro', gender: 'Adaptive', accent: 'Multilingual Neural', tone: 'Dynamic storytelling and high acoustic fidelity', recommended: true }], {
-        badgeForVoice: () => 'Expressive',
+      el.drawerVoiceCount.textContent = '2 Fish Models';
+      appendVoiceCardList(grid, DEFAULT_FISH_VOICES, {
+        badgeForVoice: (v) => v.model.includes('s3-pro') ? 'S3 Pro' : 'S2.1',
         avatarForVoice: () => 'F',
-        onSelect: () => { state.voice = 'alloy'; }
+        onSelect: (v) => { applyVoiceSelection('alloy', { modelId: v.model, persist: true }); }
       });
       return;
     }
@@ -2517,8 +2897,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       appendVoiceCardList(grid, list, {
         badgeForVoice: (v) => v.recommended ? 'Sonic' : '',
         onSelect: (v) => {
-          state.voice = v.id;
-          if (!state.model || !state.model.includes('cartesia')) setModel('cartesia/sonic-3.6');
+          applyVoiceSelection(v.id, { modelId: 'cartesia/sonic-3.6', persist: true });
         }
       });
       return;
@@ -2531,8 +2910,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       appendVoiceCardList(grid, list, {
         badgeForVoice: (v) => v.recommended ? 'Gemini' : '',
         onSelect: (v) => {
-          state.voice = v.id;
-          if (!state.model || !state.model.includes('gemini')) setModel('google/gemini-2.5-flash-tts');
+          applyVoiceSelection(v.id, { modelId: 'google/gemini-2.5-flash-tts', persist: true });
         }
       });
       return;
@@ -2549,8 +2927,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       appendVoiceCardList(grid, list, {
         badgeForVoice: (v) => v.model.includes('arabic') ? 'AR · SA' : 'Groq LPU',
         onSelect: (v) => {
-          state.voice = v.id;
-          setModel(v.model.includes('arabic') ? 'groq/orpheus-arabic' : 'groq/orpheus-english');
+          const targetModel = v.model.includes('arabic') ? 'groq/orpheus-arabic' : 'groq/orpheus-english';
+          applyVoiceSelection(v.id, { modelId: targetModel, persist: true });
         }
       });
       return;
@@ -2564,8 +2942,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         badgeForVoice: () => 'Edge AI',
         avatarForVoice: () => 'M',
         onSelect: (v) => {
-          state.voice = v.id;
-          if (!state.model || (!state.model.includes('cloudflare') && !state.model.includes('melotts'))) setModel('cloudflare/melotts');
+          applyVoiceSelection(v.id, { modelId: 'cloudflare/melotts', persist: true });
         }
       });
       return;
@@ -2578,8 +2955,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       appendVoiceCardList(grid, list, {
         badgeForVoice: (v) => v.recommended ? 'Studio' : '',
         onSelect: (v) => {
-          state.voice = v.id;
-          if (!state.model || !state.model.includes('elevenlabs')) setModel('elevenlabs/multilingual-v2');
+          applyVoiceSelection(v.id, { modelId: 'elevenlabs/multilingual-v2', persist: true });
         }
       });
       return;
@@ -2591,7 +2967,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (!deepgramVoices.length) return renderEmptyState(grid, filter);
     appendVoiceCardList(grid, deepgramVoices, {
       badgeForVoice: (v) => v.recommended ? 'Pick' : '',
-      onSelect: (v) => { state.voice = v.id; }
+      onSelect: (v) => { applyVoiceSelection(v.id, { modelId: 'deepgram/flux-tts:free', persist: true }); }
     });
   }
 
@@ -2642,32 +3018,92 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
         const rect = el.ribbonTrack.getBoundingClientRect();
         const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const seekTime = pos * total;
-
-        const targetUrl = state.continuousMasterUrl || state.currentUrl;
-        if (targetUrl && state.audioElement.src !== targetUrl) {
-          if (state.playbackQueue) state.playbackQueue.isPlayingQueue = false;
-          state.audioElement.src = targetUrl;
-          state.audioElement.playbackRate = state.speed;
-          state.audioElement.preservesPitch = true;
-
-          state.audioElement.addEventListener('loadedmetadata', () => {
-            state.audioElement.currentTime = seekTime;
-            state.audioElement.play().catch(() => {});
-            updateRibbonPlayhead(seekTime);
-            updateWordAndSentenceHighlight(seekTime);
-            drawDockWaveform();
-          }, { once: true });
-          return;
-        }
-
-        state.audioElement.currentTime = seekTime;
-        if (state.audioElement.paused) state.audioElement.play().catch(() => {});
-
-        updateRibbonPlayhead(seekTime);
-        updateWordAndSentenceHighlight(seekTime);
-        drawDockWaveform();
+        seekTimeline(pos * total);
       });
+    }
+  }
+
+  function seekTimeline(seekTime) {
+    const audio = state.audioElement;
+    if (!audio) return;
+    const total = state.continuousDuration || audio.duration || 0;
+    if (!total) return;
+    const clamped = Math.max(0, Math.min(seekTime, Math.max(0, total - 0.05)));
+    const q = state.playbackQueue;
+
+    if (state.continuousMasterUrl) {
+      if (q) {
+        q.isPlayingQueue = false;
+        q.waitingForChunk = -1;
+        q.finished = false;
+      }
+      state.userPaused = false;
+      state.wantsPlayback = true;
+      const applyMasterSeek = () => {
+        if (audio.src !== state.continuousMasterUrl) return;
+        try { audio.currentTime = clamped; } catch (_) {}
+        playAudioSafe(audio, 'scrub');
+        state.isPlaying = true;
+        if (el.dockBtnPlay) el.dockBtnPlay.classList.add('playing');
+        startSyncLoop();
+        updateRibbonPlayhead(clamped);
+        updateWordAndSentenceHighlight(clamped);
+        drawDockWaveform();
+      };
+      if (audio.src !== state.continuousMasterUrl) {
+        state.currentUrl = state.continuousMasterUrl;
+        audio.src = state.continuousMasterUrl;
+        audio.playbackRate = state.speed;
+        audio.preservesPitch = true;
+        audio.addEventListener('loadedmetadata', applyMasterSeek, { once: true });
+      } else if (audio.readyState < 1) {
+        audio.addEventListener('loadedmetadata', applyMasterSeek, { once: true });
+      } else {
+        applyMasterSeek();
+      }
+      return;
+    }
+
+    if (q && Array.isArray(q.chunks) && q.totalExpected > 0) {
+      recomputeChunkOffsets();
+      let targetIdx = 0;
+      let acc = 0;
+      for (let i = 0; i < q.totalExpected; i++) {
+        const c = q.chunks[i];
+        const dur = (c && typeof c.duration === 'number' && isFinite(c.duration)) ? c.duration : 0;
+        if (dur > 0 && clamped <= acc + dur) {
+          targetIdx = i;
+          break;
+        }
+        acc += dur;
+        targetIdx = i;
+      }
+      const local = Math.max(0, clamped - chunkOffset(targetIdx));
+      q.isPlayingQueue = q.totalExpected > 1;
+      q.finished = false;
+      state.userPaused = false;
+      state.wantsPlayback = true;
+      updateRibbonPlayhead(clamped);
+      updateWordAndSentenceHighlight(clamped);
+      drawDockWaveform();
+      playQueueIndex(targetIdx, 'scrub', local);
+      return;
+    }
+
+    // Single non-queue blob
+    const applySingleSeek = () => {
+      try { audio.currentTime = clamped; } catch (_) {}
+      audio.playbackRate = state.speed;
+      audio.preservesPitch = true;
+      playAudioSafe(audio, 'scrub');
+      drawDockWaveform();
+      updateRibbonPlayhead(clamped);
+      updateWordAndSentenceHighlight(clamped);
+    };
+    if (audio.readyState < 1) {
+      audio.addEventListener('loadedmetadata', applySingleSeek, { once: true });
+    } else {
+      applySingleSeek();
     }
   }
 
@@ -2935,13 +3371,16 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       } catch (e) {
         if (signal && signal.aborted) return;
         if (state.customGroqKey) {
-          fd.append('model', 'whisper-large-v3-turbo');
-          fd.append('response_format', 'verbose_json');
-          fd.append('timestamp_granularities[]', 'word');
+          const directFd = new FormData();
+          directFd.append('file', chunkBlob, `chunk.${ext}`);
+          directFd.append('prompt', groundTruthText);
+          directFd.append('model', 'whisper-large-v3-turbo');
+          directFd.append('response_format', 'verbose_json');
+          directFd.append('timestamp_granularities[]', 'word');
           res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${state.customGroqKey}` },
-            body: fd,
+            body: directFd,
             signal
           });
         } else {
@@ -2964,6 +3403,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       const domWords = sentenceObj.words;
       const segDuration = data.duration || 3.0;
+      const curOffset = chunkOffset(sentenceIdx);
 
       // Smart alignment: map DOM tokens to Whisper tokens using normalized substring/sequence matching
       function cleanToken(str) {
@@ -2985,22 +3425,30 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           }
         }
 
+        let localStart;
+        let localEnd;
         if (matchedWhisperIdx !== -1) {
           const item = whisperWords[matchedWhisperIdx];
-          wObj.globalStart = parseFloat((globalOffset + item.start).toFixed(2));
-          wObj.globalEnd = parseFloat((globalOffset + item.end).toFixed(2));
+          localStart = item.start;
+          localEnd = item.end;
           whIdx = matchedWhisperIdx + 1;
         } else if (whIdx < whisperWords.length) {
           const item = whisperWords[whIdx];
-          wObj.globalStart = parseFloat((globalOffset + item.start).toFixed(2));
-          wObj.globalEnd = parseFloat((globalOffset + item.end).toFixed(2));
+          localStart = item.start;
+          localEnd = item.end;
           whIdx++;
         } else {
-          const prevEnd = i > 0 ? domWords[i - 1].globalEnd : globalOffset;
-          const step = (globalOffset + segDuration - prevEnd) / Math.max(1, domWords.length - i);
-          wObj.globalStart = parseFloat(prevEnd.toFixed(2));
-          wObj.globalEnd = parseFloat(Math.min(globalOffset + segDuration, prevEnd + step).toFixed(2));
+          const prevEnd = i > 0 ? domWords[i - 1].localEnd : 0;
+          const step = Math.max(0.05, (segDuration - prevEnd) / Math.max(1, domWords.length - i));
+          localStart = prevEnd;
+          localEnd = Math.min(segDuration, prevEnd + step);
         }
+
+        wObj.localStart = localStart;
+        wObj.localEnd = localEnd;
+        wObj.aligned = true;
+        wObj.globalStart = parseFloat((curOffset + localStart).toFixed(2));
+        wObj.globalEnd = parseFloat((curOffset + localEnd).toFixed(2));
 
         if (wObj.element) {
           wObj.element.setAttribute('data-start', wObj.globalStart);
@@ -3010,12 +3458,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         }
       }
 
-      sentenceObj.globalStart = globalOffset;
-      sentenceObj.globalEnd = globalOffset + segDuration;
+      sentenceObj.aligned = true;
+      sentenceObj.globalStart = curOffset;
+      sentenceObj.globalEnd = curOffset + segDuration;
       sentenceObj.duration = segDuration;
 
       if (el.interactiveStatusLabel) {
-        const alignedCount = state.timelineWords.filter(w => !w.element.classList.contains('pending-alignment')).length;
+        const alignedCount = state.timelineWords.filter(w => w.aligned || (w.element && !w.element.classList.contains('pending-alignment'))).length;
         el.interactiveStatusLabel.textContent = `Groq Whisper Sync Active (${alignedCount} words aligned)`;
       }
 
@@ -3704,6 +4153,23 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       const c = q.chunks[i];
       if (c && typeof c.duration === 'number' && isFinite(c.duration)) {
         c.offset = acc;
+        const sent = state.timelineSentences && state.timelineSentences[i];
+        if (sent && sent.aligned && Array.isArray(sent.words)) {
+          sent.globalStart = acc;
+          sent.globalEnd = acc + (sent.duration || c.duration);
+          for (let j = 0; j < sent.words.length; j++) {
+            const w = sent.words[j];
+            if (typeof w.localStart === 'number') {
+              w.globalStart = parseFloat((acc + w.localStart).toFixed(2));
+              w.globalEnd = parseFloat((acc + w.localEnd).toFixed(2));
+              if (w.element) {
+                w.element.setAttribute('data-start', w.globalStart);
+                w.element.setAttribute('data-end', w.globalEnd);
+                w.element.title = `▶ Jump to ${fmtTime(w.globalStart)}`;
+              }
+            }
+          }
+        }
         acc += c.duration;
       }
     }
@@ -4149,8 +4615,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           updateGenProgress(state.playbackQueue.completedChunksCount, totalChunks,
             state.playbackQueue.completedChunksCount >= totalChunks ? 'Buffered' : 'Streaming speech');
 
-          // First chunk arrival: instant playback on native HTMLAudioElement with preserved pitch!
-          if (idx === 0) {
+          // First chunk arrival (or first playable chunk after skipped chunk 0): instant playback
+          if (idx === 0 || (el.dockPlayer && el.dockPlayer.classList.contains('hidden') && state.playbackQueue && state.playbackQueue.currentIndex === idx)) {
             const elapsedFirst = ((performance.now() - t0) / 1000).toFixed(2);
             showToast(totalChunks > 1 ? `Instant stream started (${elapsedFirst}s)` : `Generated in ${elapsedFirst}s`, 'info', 2200);
 
@@ -4167,22 +4633,16 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
               el.playerLabelVoice.textContent = `${persona.name} (${emo ? emo.label : 'Natural'})`;
             } else {
               const v = state.voicesCatalog.find(item => item.id === state.voice)
+                     || DEFAULT_HEYGEN_VOICES.find(item => item.id === state.voice)
                      || DEFAULT_ELEVENLABS_VOICES.find(item => item.id === state.voice)
                      || DEFAULT_CARTESIA_VOICES.find(item => item.id === state.voice)
                      || DEFAULT_GEMINI_VOICES.find(item => item.id === state.voice)
                      || DEFAULT_GROQ_ORPHEUS_VOICES.find(item => item.id === state.voice)
-                     || DEFAULT_CLOUDFLARE_VOICES.find(item => item.id === state.voice);
+                     || DEFAULT_CLOUDFLARE_VOICES.find(item => item.id === state.voice)
+                     || DEFAULT_FISH_VOICES.find(item => item.id === state.voice && item.model === state.model);
               el.playerLabelVoice.textContent = v ? v.name : 'Voice';
             }
-            let modelDisplayName = 'Deepgram Flux';
-            if (state.model.includes('fish')) modelDisplayName = 'Fish S2.1';
-            else if (state.model.includes('mistral') || state.model.includes('voxtral')) modelDisplayName = 'Mistral Voxtral';
-            else if (state.model.includes('elevenlabs')) modelDisplayName = 'ElevenLabs Studio';
-            else if (state.model.includes('cartesia')) modelDisplayName = 'Cartesia Sonic';
-            else if (state.model.includes('gemini') || state.model.includes('google')) modelDisplayName = 'Google Gemini';
-            else if (state.model.includes('groq/orpheus-english')) modelDisplayName = 'Groq Orpheus EN';
-            else if (state.model.includes('groq/orpheus-arabic')) modelDisplayName = 'Groq Orpheus AR';
-            else if (state.model.includes('cloudflare') || state.model.includes('melotts')) modelDisplayName = 'Cloudflare Melo';
+            const modelDisplayName = getModelDisplayName(state.model);
             el.playerLabelModel.textContent = modelDisplayName + (totalChunks > 1 ? ' · Streaming' : '');
 
             // Instant peaks from decoded buffer for visualizer
@@ -4229,10 +4689,21 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           state.playbackQueue.completedChunksCount++;
           updateGenProgress(state.playbackQueue.completedChunksCount, totalChunks, 'Skipped a failed segment');
 
-          // If playback was waiting on this segment, hop forward instead of hanging.
-          if (state.playbackQueue.waitingForChunk === idx) {
+          // If playback was waiting on this segment (or chunk 0 failed before starting), hop forward instead of hanging.
+          const shouldAdvanceFromZero = idx === 0 && !state.currentUrl && totalChunks > 1 && state.autoPlay && !state.userPaused;
+          if (state.playbackQueue.waitingForChunk === idx || shouldAdvanceFromZero) {
             state.playbackQueue.waitingForChunk = -1;
-            if (idx + 1 < totalChunks) playQueueIndex(idx + 1, 'skipped segment', 0);
+            let nextIdx = idx + 1;
+            while (nextIdx < totalChunks && state.playbackQueue.chunks[nextIdx] && state.playbackQueue.chunks[nextIdx].skipped) {
+              nextIdx++;
+            }
+            if (nextIdx < totalChunks) {
+              if (el.dockPlayer && el.dockPlayer.classList.contains('hidden')) {
+                el.dockPlayer.classList.remove('hidden');
+                if (el.floatingDockContainer) el.floatingDockContainer.classList.add('player-active');
+              }
+              playQueueIndex(nextIdx, 'skipped segment', 0);
+            }
           }
 
           showToast(`Segment ${idx + 1} skipped — playback continues`, 'info', 2200);
@@ -4281,15 +4752,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         hideGenProgress();
         state.masterDeferred = !masterBlob;
 
-        let modelDisplayName = 'Deepgram Flux';
-        if (state.model.includes('fish')) modelDisplayName = 'Fish S2.1';
-        else if (state.model.includes('mistral') || state.model.includes('voxtral')) modelDisplayName = 'Mistral Voxtral';
-        else if (state.model.includes('elevenlabs')) modelDisplayName = 'ElevenLabs Studio';
-        else if (state.model.includes('cartesia')) modelDisplayName = 'Cartesia Sonic';
-        else if (state.model.includes('gemini') || state.model.includes('google')) modelDisplayName = 'Google Gemini';
-        else if (state.model.includes('groq/orpheus-english')) modelDisplayName = 'Groq Orpheus EN';
-        else if (state.model.includes('groq/orpheus-arabic')) modelDisplayName = 'Groq Orpheus AR';
-        else if (state.model.includes('cloudflare') || state.model.includes('melotts')) modelDisplayName = 'Cloudflare Melo';
+        const modelDisplayName = getModelDisplayName(state.model);
 
         if (el.interactiveStatusLabel) {
           el.interactiveStatusLabel.textContent = masterBlob
@@ -4320,8 +4783,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           state.continuousMasterUrl = masterUrl;
           state.currentBlob = masterBlob;
 
-          // Only take over the element when it is not mid-playback.
-          if (state.audioElement.paused && !state.isPlaying) {
+          // Only take over the element when at idle start/end (never clobber a user pause mid-stream).
+          const atIdleBoundary = q.finished || (!state.userPaused && (q.currentIndex || 0) === 0 && (state.audioElement.currentTime || 0) < 0.05);
+          if (state.audioElement.paused && !state.isPlaying && atIdleBoundary) {
+            q.isPlayingQueue = false;
+            q.waitingForChunk = -1;
             state.currentUrl = masterUrl;
             state.audioElement.src = masterUrl;
             state.audioElement.currentTime = 0;
@@ -4339,11 +4805,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         }
 
         const v = state.voicesCatalog.find(item => item.id === state.voice)
+               || DEFAULT_HEYGEN_VOICES.find(item => item.id === state.voice)
                || DEFAULT_ELEVENLABS_VOICES.find(item => item.id === state.voice)
                || DEFAULT_CARTESIA_VOICES.find(item => item.id === state.voice)
                || DEFAULT_GEMINI_VOICES.find(item => item.id === state.voice)
                || DEFAULT_GROQ_ORPHEUS_VOICES.find(item => item.id === state.voice)
-               || DEFAULT_CLOUDFLARE_VOICES.find(item => item.id === state.voice);
+               || DEFAULT_CLOUDFLARE_VOICES.find(item => item.id === state.voice)
+               || DEFAULT_FISH_VOICES.find(item => item.id === state.voice && item.model === state.model);
         addToLibrary({
           type: 'tts',
           model: state.model,
@@ -4428,9 +4896,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     audio.addEventListener('loadedmetadata', () => {
       state.duration = audio.duration;
-      updateTimeDisplay(audio.currentTime, audio.duration);
+      const curTime = (state.playbackQueue && state.playbackQueue.isPlayingQueue ? (state.playbackQueue.currentChunkOffset || 0) : 0) + (audio.currentTime || 0);
+      const total = state.continuousDuration || audio.duration || 0;
+      updateTimeDisplay(curTime, total);
       drawDockWaveform();
-      updateRibbonPlayhead(audio.currentTime);
+      updateRibbonPlayhead(curTime);
     });
 
     audio.addEventListener('timeupdate', () => {
@@ -4460,6 +4930,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockBtnPlay.classList.remove('needs-tap');
       el.dockBtnPlay.classList.add('playing');
       setPlayPauseIcon(true);
+      syncOledDeck('PLAYING · ACTIVE');
       drawDockWaveform();
       startSyncLoop();
     });
@@ -4468,6 +4939,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       state.isPlaying = false;
       el.dockBtnPlay.classList.remove('playing');
       setPlayPauseIcon(false);
+      syncOledDeck(state.currentUrl || state.continuousMasterUrl ? 'PAUSED · BUFFER READY' : null);
       drawDockWaveform();
       stopSyncLoop();
 
@@ -4519,6 +4991,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockPlayhead.style.left = '0%';
       updateTimeDisplay(0, state.continuousDuration || state.duration);
       updateRibbonPlayhead(0);
+      syncOledDeck('BUFFER COMPLETE');
       drawDockWaveform();
       stopSyncLoop();
     });
@@ -4541,11 +5014,40 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         }
         const switching = state.continuousMasterUrl && audio.src !== state.continuousMasterUrl;
         if (switching) {
+          const prevOffset = (q && q.isPlayingQueue && !q.finished)
+            ? (chunkOffset(q.currentIndex || 0) + (audio.currentTime || 0))
+            : 0;
+          if (q) {
+            q.isPlayingQueue = false;
+            q.waitingForChunk = -1;
+          }
+          state.userPaused = false;
+          state.wantsPlayback = true;
           audio.src = state.continuousMasterUrl;
           state.currentUrl = state.continuousMasterUrl;
-        } else if (audio.ended || audio.currentTime >= (audio.duration || 0) - 0.05) {
-          // A fresh src has no metadata yet; seeking then throws and kills play().
-          try { audio.currentTime = 0; } catch (_) {}
+          audio.playbackRate = state.speed;
+          audio.preservesPitch = true;
+          const applyResume = () => {
+            if (audio.src !== state.continuousMasterUrl) return;
+            if (prevOffset > 0) {
+              const dur = state.continuousDuration || audio.duration || 0;
+              const clamped = dur > 0 ? Math.min(prevOffset, Math.max(0, dur - 0.05)) : prevOffset;
+              try { audio.currentTime = clamped; } catch (_) {}
+            }
+            playAudioSafe(audio, 'player');
+          };
+          if (audio.readyState >= 1) applyResume();
+          else audio.addEventListener('loadedmetadata', applyResume, { once: true });
+          return;
+        } else {
+          if (state.continuousMasterUrl && audio.src === state.continuousMasterUrl && q && q.isPlayingQueue) {
+            q.isPlayingQueue = false;
+            q.waitingForChunk = -1;
+          }
+          if (audio.ended || audio.currentTime >= (audio.duration || 0) - 0.05) {
+            // A fresh src has no metadata yet; seeking then throws and kills play().
+            try { audio.currentTime = 0; } catch (_) {}
+          }
         }
         state.userPaused = false;
         state.wantsPlayback = true;
@@ -4562,29 +5064,12 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     // Waveform Scrubbing (maintains wave, updates position instantly across continuous stream)
     el.waveformScrubZone.addEventListener('click', (e) => {
-      if (state.playbackQueue) {
-        state.playbackQueue.isPlayingQueue = false;
-      }
-      if (state.continuousMasterUrl && audio.src !== state.continuousMasterUrl) {
-        state.currentUrl = state.continuousMasterUrl;
-        audio.src = state.continuousMasterUrl;
-        audio.playbackRate = state.speed;
-        audio.preservesPitch = true;
-      }
       const total = state.continuousDuration || audio.duration;
       if (!total) return;
 
       const rect = el.waveformScrubZone.getBoundingClientRect();
       const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const seekTime = pos * total;
-
-      audio.currentTime = seekTime;
-      audio.playbackRate = state.speed;
-      audio.preservesPitch = true;
-      audio.play().catch(() => {});
-      drawDockWaveform();
-      updateRibbonPlayhead(seekTime);
-      updateWordAndSentenceHighlight(seekTime);
+      seekTimeline(pos * total);
     });
 
     // Speed Cycle button
@@ -4677,7 +5162,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast(`Downloading ${ext.toUpperCase()} audio`, 'success');
   }
 
@@ -4865,8 +5350,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         const a = document.createElement('a');
         a.href = u;
         a.download = `transcript_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(u);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
         showToast('Exported .txt file', 'success');
       });
     }
@@ -4877,6 +5364,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         if (!text) return;
         el.textInput.value = text;
         updateCanvasMetrics();
+        saveScriptDraft();
         switchMode('tts');
         showToast('Transferred to Studio!', 'info');
         el.textInput.focus();
@@ -4887,9 +5375,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
   function selectAudioFile(file) {
     state.pickedFile = file;
+    state.recChunks = [];
     if (el.pickedFileName) el.pickedFileName.textContent = `${file.name} (${fmtBytes(file.size)})`;
     if (el.chipPickedFile) el.chipPickedFile.classList.remove('hidden');
-    if (el.sttDropzone) el.sttDropzone.classList.add('has-file');
+    if (el.sttDropzone) {
+      el.sttDropzone.classList.remove('has-recording');
+      el.sttDropzone.classList.add('has-file');
+    }
     updateTranscribeBtnState();
   }
 
@@ -4908,12 +5400,32 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
   }
 
+  function pickSupportedRecorderMime() {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+      return '';
+    }
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+    return candidates.find((t) => {
+      try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; }
+    }) || '';
+  }
+
   async function startMicRecording() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       state.isRecording = true;
       state.recChunks = [];
       state.recSecs = 0;
+
+      // Clear any previously picked file so the new mic recording is transcribed
+      state.pickedFile = null;
+      if (el.inputAudioFile) el.inputAudioFile.value = '';
+      if (el.chipPickedFile) el.chipPickedFile.classList.add('hidden');
+      if (el.pickedFileName) el.pickedFileName.textContent = 'Live Microphone Recording';
+      if (el.sttDropzone) {
+        el.sttDropzone.classList.remove('has-file');
+        el.sttDropzone.classList.add('has-recording');
+      }
 
       if (el.micHalo) el.micHalo.classList.add('recording');
       if (el.btnBigRecord) el.btnBigRecord.classList.add('is-recording');
@@ -4923,7 +5435,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       if (sttLbl) sttLbl.textContent = 'Recording';
       if (el.sttHintDisplay) el.sttHintDisplay.textContent = 'Listening... Tap Stop when finished';
 
-      state.mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      const chosenMime = pickSupportedRecorderMime();
+      state.mediaRecorder = chosenMime
+        ? new MediaRecorder(stream, { mimeType: chosenMime })
+        : new MediaRecorder(stream);
+      state.recMimeType = state.mediaRecorder.mimeType || chosenMime || 'audio/webm';
       state.mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) state.recChunks.push(e.data);
       };
@@ -4934,10 +5450,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         if (el.micHalo) el.micHalo.classList.remove('recording');
         if (el.btnBigRecord) el.btnBigRecord.classList.remove('is-recording');
         if (recLbl) recLbl.textContent = 'Record Mic';
-        if (sttLbl) sttLbl.textContent = 'Ready';
+        if (sttLbl) sttLbl.textContent = state.recChunks.length > 0 ? 'Recorded' : 'Ready';
         if (el.sttHintDisplay) el.sttHintDisplay.textContent = 'Recording finished. Press Transcribe Audio below.';
         updateTranscribeBtnState();
         cancelAnimationFrame(state.micAnimFrame);
+        if (state.micAudioCtx && state.micAudioCtx.state !== 'closed') {
+          state.micAudioCtx.close().catch(() => {});
+          state.micAudioCtx = null;
+        }
       };
 
       state.mediaRecorder.start(200);
@@ -4966,6 +5486,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx || !el.sttLiveCanvas) return;
 
+    if (state.micAudioCtx && state.micAudioCtx.state !== 'closed') {
+      state.micAudioCtx.close().catch(() => {});
+    }
     state.micAudioCtx = new Ctx();
     state.micAnalyser = state.micAudioCtx.createAnalyser();
     state.micAnalyser.fftSize = 64;
@@ -5007,7 +5530,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         if (el.inputAudioFile) el.inputAudioFile.click();
         return;
       }
-      upload = new Blob(state.recChunks, { type: 'audio/webm' });
+      const mime = state.recMimeType || 'audio/webm';
+      upload = new Blob(state.recChunks, { type: mime });
     }
 
     const useDeepgram = state.sttEngine === 'deepgram';
@@ -5016,7 +5540,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     el.labelTranscribe.textContent = useDeepgram ? 'Transcribing with Deepgram...' : 'Transcribing with Whisper...';
 
     const formData = new FormData();
-    formData.append('file', upload, upload.name || 'speech.webm');
+    const recExt = extFromMime(upload.type || state.recMimeType || 'audio/webm');
+    formData.append('file', upload, upload.name || `speech.${recExt}`);
     formData.append('model', 'whisper-large-v3-turbo');
     formData.append('engine', useDeepgram ? 'deepgram' : 'whisper');
     if (state.customGroqKey) formData.append('api_key', state.customGroqKey);
@@ -5117,15 +5642,6 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   function renderLibraryItems(searchQuery = '') {
     if (el.libBadge) el.libBadge.textContent = state.library.length;
 
-    const countLabel = document.getElementById('archive-count-label');
-    if (countLabel) countLabel.textContent = `${state.library.length} ${state.library.length === 1 ? 'Clip' : 'Clips'} Saved`;
-
-    const pBar = document.getElementById('archive-progress-bar');
-    if (pBar) {
-      const pct = state.library.length === 0 ? 0 : Math.min(100, Math.max(6, Math.round((state.library.length / 30) * 100)));
-      pBar.style.width = `${pct}%`;
-    }
-
     const list = el.libraryItemsList;
     if (!list) return;
     list.innerHTML = '';
@@ -5152,7 +5668,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       const card = document.createElement('div');
       card.className = 'archive-card';
       const time = new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const badge = item.type === 'tts' ? `${item.model.split('/')[1] || 'TTS'} · ${item.voice || ''}` : (item.model || 'Whisper STT');
+      const modelLabel = (item.model && typeof item.model === 'string') ? (item.model.split('/')[1] || item.model) : 'TTS';
+      const badge = item.type === 'tts' ? `${modelLabel} · ${item.voice || ''}` : (item.model || 'Whisper STT');
 
       card.innerHTML = `
         <div class="vx-history-card-top">
@@ -5171,6 +5688,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       card.querySelector('[data-reuse-id]').addEventListener('click', () => {
         if (el.textInput) el.textInput.value = item.text;
         updateCanvasMetrics();
+        saveScriptDraft();
         closeLibrary();
         switchTab('studio');
         showToast('Loaded script into Studio', 'info');
@@ -5461,6 +5979,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       e.preventDefault();
       deferredPrompt = e;
       if (el.btnInstallPwa) {
+        el.btnInstallPwa.hidden = false;
         el.btnInstallPwa.classList.remove('hidden');
       }
     });
@@ -5474,13 +5993,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           showToast('VoxFlow installed to home screen!', 'success');
         }
         deferredPrompt = null;
+        el.btnInstallPwa.hidden = true;
         el.btnInstallPwa.classList.add('hidden');
       });
     }
 
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
-      if (el.btnInstallPwa) el.btnInstallPwa.classList.add('hidden');
+      if (el.btnInstallPwa) {
+        el.btnInstallPwa.hidden = true;
+        el.btnInstallPwa.classList.add('hidden');
+      }
       showToast('VoxFlow PWA is installed!', 'success');
     });
   }
@@ -5489,7 +6012,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   function setupShortcuts() {
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        if (state.mode === 'tts' && !el.btnMainGenerate.disabled) {
+        const isStudioTab = !state.activeTab || state.activeTab === 'studio';
+        const overlayOpen =
+          isPaletteOpen() ||
+          (el.voiceDrawerBackdrop && !el.voiceDrawerBackdrop.classList.contains('hidden')) ||
+          (el.settingsModalBackdrop && !el.settingsModalBackdrop.classList.contains('hidden')) ||
+          (el.apiModalBackdrop && !el.apiModalBackdrop.classList.contains('hidden')) ||
+          (el.modalScreenshotScan && !el.modalScreenshotScan.classList.contains('hidden'));
+        if (isStudioTab && state.mode === 'tts' && !overlayOpen && el.btnMainGenerate && !el.btnMainGenerate.disabled) {
           e.preventDefault();
           synthesizeSpeech();
         }
@@ -5585,7 +6115,12 @@ function wireFavoriteToggle() {
     const activeId = (window.__VOX_BRIDGE && window.__VOX_BRIDGE.getActiveVoiceId()) || studioState.currentVoiceId;
     if (!activeId) return;
     studioState.currentVoiceId = activeId;
-    toggleFavorite(activeId);
+    const updated = toggleFavorite(activeId);
+    if (window.__VOXFLOW_STATE__) {
+      window.__VOXFLOW_STATE__.favoriteVoices = new Set(updated);
+      const badge = document.getElementById('fav-count-badge');
+      if (badge) badge.textContent = String(updated.length);
+    }
     updateFavoriteToggleBtn();
     renderFavorites(
       document.getElementById('favorites-strip'),
@@ -5600,12 +6135,14 @@ function wireFavoriteToggle() {
 function selectVoice(voiceId) {
   if (!voiceId) return;
   studioState.currentVoiceId = voiceId;
-  localStorage.setItem('nas.lastVoice', voiceId);
   if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.selectVoice === 'function') {
-    window.__VOX_BRIDGE.selectVoice(voiceId);
+    window.__VOX_BRIDGE.selectVoice(voiceId, { persist: true });
+    studioState.currentVoiceId = window.__VOX_BRIDGE.getActiveVoiceId() || voiceId;
+  } else {
+    try { localStorage.setItem('nas.lastVoice', voiceId); } catch (_) {}
   }
   updateFavoriteToggleBtn();
-  renderFavorites(document.getElementById('favorites-strip'), studioState.voices, voiceId, selectVoice);
+  renderFavorites(document.getElementById('favorites-strip'), studioState.voices, studioState.currentVoiceId, selectVoice);
 }
 
 async function refreshEngineStatus() {
@@ -5668,25 +6205,30 @@ window.__nas = {
 };
 
 async function boot() {
-  await loadVoices();
-  const savedVoice = localStorage.getItem('nas.lastVoice');
-  if (savedVoice && studioState.voices.some(v => v.id === savedVoice) && window.__VOX_BRIDGE) {
-    window.__VOX_BRIDGE.selectVoice(savedVoice);
+  if (window.__VOX_READY_PROMISE) {
+    await window.__VOX_READY_PROMISE;
   }
+  await loadVoices();
   studioState.currentVoiceId = (window.__VOX_BRIDGE && window.__VOX_BRIDGE.getActiveVoiceId()) || studioState.currentVoiceId;
 
   window.__VOX_BRIDGE_ON_VOICE = (voiceId) => {
     studioState.currentVoiceId = voiceId;
-    localStorage.setItem('nas.lastVoice', voiceId);
     updateFavoriteToggleBtn();
     renderFavorites(document.getElementById('favorites-strip'), studioState.voices, voiceId, selectVoice);
+  };
+
+  window.__VOX_BRIDGE_ON_FAVORITES = () => {
+    updateFavoriteToggleBtn();
+    renderFavorites(document.getElementById('favorites-strip'), studioState.voices, studioState.currentVoiceId, selectVoice);
   };
 
   renderFavorites(document.getElementById('favorites-strip'), studioState.voices, studioState.currentVoiceId, selectVoice);
   wireFavoriteToggle();
   await renderVault(document.getElementById('vault-list'));
-  await refreshEngineStatus();
-  setInterval(refreshEngineStatus, 30000);
+  if (document.getElementById('engine-status')) {
+    await refreshEngineStatus();
+    setInterval(refreshEngineStatus, 30000);
+  }
 
   initPalette({
     voicesProvider: async () => studioState.voices.length ? studioState.voices : await loadVoices(),
