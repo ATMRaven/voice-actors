@@ -153,30 +153,30 @@ FISH_S3_VOICES = [
 ]
 
 HEYGEN_VOICES = [
-    {"id": "nadine", "name": "Nadine", "gender": "Female", "accent": "Natural Studio", "tone": "Warm & Clear", "provider": "HeyGen", "recommended": True},
-    {"id": "tabitha", "name": "Tabitha", "gender": "Female", "accent": "Natural Studio", "tone": "Bright & Expressive", "provider": "HeyGen", "recommended": True},
-    {"id": "bram", "name": "Bram", "gender": "Male", "accent": "Natural Studio", "tone": "Grounded & Calm", "provider": "HeyGen", "recommended": True},
-    {"id": "gareth", "name": "Gareth", "gender": "Male", "accent": "British English", "tone": "Crisp & Authoritative", "provider": "HeyGen", "recommended": True},
-    {"id": "noelle", "name": "Noelle", "gender": "Female", "accent": "Natural Studio", "tone": "Smooth & Polished", "provider": "HeyGen", "recommended": True},
-    {"id": "meredith", "name": "Meredith", "gender": "Female", "accent": "Natural Studio", "tone": "Articulate & Balanced", "provider": "HeyGen", "recommended": True},
-    {"id": "sabrina", "name": "Sabrina", "gender": "Female", "accent": "Natural Studio", "tone": "Dynamic & Engaging", "provider": "HeyGen", "recommended": True},
-    {"id": "lucian", "name": "Lucian", "gender": "Male", "accent": "Natural Studio", "tone": "Rich & Narrative", "provider": "HeyGen", "recommended": True},
-    {"id": "weston", "name": "Weston", "gender": "Male", "accent": "US English", "tone": "Confident & Direct", "provider": "HeyGen", "recommended": True},
-    {"id": "vincent", "name": "Vincent", "gender": "Male", "accent": "Natural Studio", "tone": "Deep & Resonant", "provider": "HeyGen", "recommended": True},
-    {"id": "soren", "name": "Soren", "gender": "Male", "accent": "Natural Studio", "tone": "Calm & Measured", "provider": "HeyGen"},
-    {"id": "elowen", "name": "Elowen", "gender": "Female", "accent": "Natural Studio", "tone": "Soft & Melodic", "provider": "HeyGen"},
-    {"id": "jocelyn", "name": "Jocelyn", "gender": "Female", "accent": "Natural Studio", "tone": "Friendly & Conversational", "provider": "HeyGen"},
-    {"id": "marielle", "name": "Marielle", "gender": "Female", "accent": "Natural Studio", "tone": "Poised & Elegant", "provider": "HeyGen"},
-    {"id": "corinne", "name": "Corinne", "gender": "Female", "accent": "Natural Studio", "tone": "Clear & Informative", "provider": "HeyGen"},
-    {"id": "kieran", "name": "Kieran", "gender": "Male", "accent": "Natural Studio", "tone": "Energetic & Crisp", "provider": "HeyGen"},
-    {"id": "hugh", "name": "Hugh", "gender": "Male", "accent": "British English", "tone": "Mature & Steady", "provider": "HeyGen"},
-    {"id": "ewan", "name": "Ewan", "gender": "Male", "accent": "Natural Studio", "tone": "Warm & Approachable", "provider": "HeyGen"},
-    {"id": "jonah", "name": "Jonah", "gender": "Male", "accent": "Natural Studio", "tone": "Modern & Relaxed", "provider": "HeyGen"},
-    {"id": "iona", "name": "Iona", "gender": "Female", "accent": "Natural Studio", "tone": "Gentle & Storytelling", "provider": "HeyGen"},
-    {"id": "cecily", "name": "Cecily", "gender": "Female", "accent": "British English", "tone": "Refined & Articulated", "provider": "HeyGen"},
-    {"id": "simon", "name": "Simon", "gender": "Male", "accent": "Natural Studio", "tone": "Professional & Neutral", "provider": "HeyGen"},
-    {"id": "felicity", "name": "Felicity", "gender": "Female", "accent": "British English", "tone": "Upbeat & Cheerful", "provider": "HeyGen"},
-    {"id": "rory", "name": "Rory", "gender": "Male", "accent": "Natural Studio", "tone": "Youthful & Lively", "provider": "HeyGen"}
+    {"id": "nadine", "name": "Nadine", "gender": "Female", "accent": "US English", "tone": "Clear & Conversational", "provider": "HeyGen", "recommended": True},
+    {"id": "tabitha", "name": "Tabitha", "gender": "Female", "accent": "US English", "tone": "Warm & Narrative", "provider": "HeyGen", "recommended": True},
+    {"id": "bram", "name": "Bram", "gender": "Male", "accent": "US English", "tone": "Deep & Grounded", "provider": "HeyGen", "recommended": True},
+    {"id": "gareth", "name": "Gareth", "gender": "Male", "accent": "British English", "tone": "Crisp & Documentary", "provider": "HeyGen", "recommended": True},
+    {"id": "noelle", "name": "Noelle", "gender": "Female", "accent": "US English", "tone": "Bright & Engaging", "provider": "HeyGen", "recommended": True},
+    {"id": "meredith", "name": "Meredith", "gender": "Female", "accent": "US English", "tone": "Articulate & Studio", "provider": "HeyGen", "recommended": True},
+    {"id": "sabrina", "name": "Sabrina", "gender": "Female", "accent": "US English", "tone": "Upbeat & Modern", "provider": "HeyGen", "recommended": True},
+    {"id": "lucian", "name": "Lucian", "gender": "Male", "accent": "US English", "tone": "Smooth & Confident", "provider": "HeyGen", "recommended": True},
+    {"id": "weston", "name": "Weston", "gender": "Male", "accent": "US English", "tone": "Authoritative & Calm", "provider": "HeyGen", "recommended": True},
+    {"id": "vincent", "name": "Vincent", "gender": "Male", "accent": "US English", "tone": "Rich & Expressive", "provider": "HeyGen", "recommended": True},
+    {"id": "soren", "name": "Soren", "gender": "Male", "accent": "Nordic/Neutral", "tone": "Composed & Minimal", "provider": "HeyGen"},
+    {"id": "elowen", "name": "Elowen", "gender": "Female", "accent": "British English", "tone": "Gentle & Poised", "provider": "HeyGen"},
+    {"id": "jocelyn", "name": "Jocelyn", "gender": "Female", "accent": "US English", "tone": "Natural & Friendly", "provider": "HeyGen"},
+    {"id": "marielle", "name": "Marielle", "gender": "Female", "accent": "French/English", "tone": "Refined & Melodic", "provider": "HeyGen"},
+    {"id": "corinne", "name": "Corinne", "gender": "Female", "accent": "US English", "tone": "Measured & Clear", "provider": "HeyGen"},
+    {"id": "kieran", "name": "Kieran", "gender": "Male", "accent": "Irish English", "tone": "Warm & Approachable", "provider": "HeyGen"},
+    {"id": "hugh", "name": "Hugh", "gender": "Male", "accent": "British English", "tone": "Classic Broadcast", "provider": "HeyGen"},
+    {"id": "ewan", "name": "Ewan", "gender": "Male", "accent": "Scottish English", "tone": "Distinctive & Steady", "provider": "HeyGen"},
+    {"id": "jonah", "name": "jonah".capitalize(), "gender": "Male", "accent": "US English", "tone": "Casual & Direct", "provider": "HeyGen"},
+    {"id": "iona", "name": "Iona", "gender": "Female", "accent": "Scottish English", "tone": "Crisp & Expressive", "provider": "HeyGen"},
+    {"id": "cecily", "name": "Cecily", "gender": "Female", "accent": "British English", "tone": "Polished & Editorial", "provider": "HeyGen"},
+    {"id": "simon", "name": "Simon", "gender": "Male", "accent": "British English", "tone": "Structured & Calm", "provider": "HeyGen"},
+    {"id": "felicity", "name": "Felicity", "gender": "Female", "accent": "British English", "tone": "Vibrant & Articulated", "provider": "HeyGen"},
+    {"id": "rory", "name": "Rory", "gender": "Male", "accent": "Irish English", "tone": "Energetic & Clear", "provider": "HeyGen"}
 ]
 
 CARTESIA_VOICES = [
@@ -284,7 +284,7 @@ def verify_vox_api_key(key: str) -> Dict[str, Any]:
         return {"valid": False, "reason": "Missing API key"}
     key = key.strip()
 
-    if key.startswith("sk-or-v1-"):
+    if key.startswith("sk-or-"):
         return {"valid": True, "name": "OpenRouter Key", "is_provider": True, "provider": "openrouter"}
     if key.startswith("gsk_"):
         return {"valid": True, "name": "Groq Key", "is_provider": True, "provider": "groq"}
@@ -344,7 +344,7 @@ def resolve_client_api_key(client_key: Optional[str]) -> Dict[str, str]:
     key = clean_secret(client_key)
     if not key:
         return {}
-    if key.startswith("sk-or-v1-"):
+    if key.startswith("sk-or-"):
         return {"openrouter_key": key}
     if key.startswith("sk_car_"):
         return {"cartesia_key": key}
@@ -385,6 +385,7 @@ class TTSRequest(BaseModel):
     voice: Optional[str] = "flux-alexis-en"
     speed: Optional[float] = 1.0
     api_key: Optional[str] = None
+    openrouter_key: Optional[str] = None
     deepgram_key: Optional[str] = None
     mistral_key: Optional[str] = None
     groq_key: Optional[str] = None
@@ -608,14 +609,14 @@ def get_api_docs():
         "openapi": "3.0.3",
         "info": {
             "title": "VoxFlow Studio API",
-            "version": "2.1.0",
-            "description": "Neural TTS synthesis, Whisper transcription, and word timestamp alignment."
+            "version": "2.4.0",
+            "description": "Neural TTS synthesis, Whisper/Nova-2 transcription, multimodal OCR, and word timestamp alignment."
         },
         "servers": [
             {"url": "https://voxflow-809.pages.dev", "description": "Cloudflare Global Edge"},
             {"url": "http://127.0.0.1:8000", "description": "Local FastApi Server"}
         ],
-        "endpoints": ["/api/keys/generate", "/api/keys/verify", "/api/voices", "/api/tts", "/api/align", "/api/stt", "/api/status"]
+        "endpoints": ["/api/keys/generate", "/api/keys/verify", "/api/voices", "/api/tts", "/api/align", "/api/stt", "/api/extract-image", "/api/status"]
     }
 
 @app.post("/api/tts")
@@ -628,7 +629,7 @@ def generate_tts(req: TTSRequest, request: Request):
     client_key = extract_api_key_from_req(request, req.api_key)
     key_overrides = resolve_client_api_key(client_key)
 
-    openrouter_key = clean_secret(key_overrides.get("openrouter_key") or DEFAULT_OPENROUTER_KEY)
+    openrouter_key = clean_secret(key_overrides.get("openrouter_key") or request.headers.get("X-OpenRouter-Key") or req.openrouter_key or DEFAULT_OPENROUTER_KEY)
     deepgram_key = clean_secret(key_overrides.get("deepgram_key") or request.headers.get("X-Deepgram-Key") or req.deepgram_key or DEFAULT_DEEPGRAM_KEY)
     mistral_key = clean_secret(key_overrides.get("mistral_key") or request.headers.get("X-Mistral-Key") or req.mistral_key or DEFAULT_MISTRAL_KEY)
     groq_key = clean_secret(key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or req.groq_key or DEFAULT_GROQ_KEY)
@@ -1501,7 +1502,7 @@ async def extract_image_text(
     instruction = mode_instructions.get(mode, mode_instructions["clean"])
     b64_img = base64.b64encode(raw_bytes).decode("utf-8")
 
-    vision_models = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-image"]
+    vision_models = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-image"]
     resp = None
     last_err = ""
 
@@ -1575,6 +1576,9 @@ def serve_static(filename: str):
         raise HTTPException(status_code=403, detail="Forbidden")
     if target.is_file():
         return FileResponse(str(target))
+    # Never return index.html for missing static assets with file extensions (.mp3, .js, .css, .json, etc.)
+    if filename and "." in Path(filename).name:
+        raise HTTPException(status_code=404, detail="Asset not found")
     index_path = STATIC_ROOT / "index.html"
     if index_path.exists():
         return FileResponse(str(index_path))

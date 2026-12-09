@@ -889,7 +889,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           state.audioElement.pause();
           state.isPlaying = false;
           if (el.dockBtnPlay) el.dockBtnPlay.classList.remove('playing');
+          setPlayPauseIcon(false);
           stopSyncLoop();
+        }
+      },
+      stopPreview: () => {
+        if (state.previewAudio && !state.previewAudio.paused) {
+          state.previewAudio.pause();
+        }
+        if (state.isPreviewPlaying) {
+          state.isPreviewPlaying = false;
+          updatePreviewButtonStates();
         }
       },
       hasDownloadableAudio: () => !!(state.currentBlob || state.continuousMasterBlob || (state.playbackQueue && state.playbackQueue.totalExpected > 0)),
@@ -1074,6 +1084,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     // Update desktop nav pills in header
     document.querySelectorAll('.vx-nav__item').forEach(btn => {
       const match = btn.getAttribute('data-tab') === tabId;
+      btn.classList.toggle('is-active', match);
+      btn.classList.toggle('active', match);
       if (match) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
@@ -1173,7 +1185,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         }
         const vBadge = document.getElementById('download-version-badge');
         if (vBadge && vName) {
-          vBadge.textContent = `v${vName} Release`;
+          vBadge.textContent = `v${vName}`;
         }
         const sBadge = document.getElementById('download-size-badge');
         if (sBadge && sizeMb) {
@@ -2591,7 +2603,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       return;
     }
 
-    // Stop main audio player cleanly so the pause watchdog does not resume over the preview
+    // Stop main audio player & vault player cleanly so nothing overlaps the preview
+    stopVaultPlayback();
     if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
       window.__VOX_BRIDGE.pauseMainPlayer();
     } else if (state.audioElement && !state.audioElement.paused) {
@@ -2616,6 +2629,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       console.warn('Audio preview error:', err);
       state.isPreviewPlaying = false;
       updatePreviewButtonStates();
+      if (!err || err.name !== 'AbortError') {
+        showToast('Voice sample could not be played', 'error', 2200);
+      }
     });
   }
 
@@ -2692,7 +2708,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       const avatarChar = typeof avatarForVoice === 'function' ? avatarForVoice(v) : v.name[0];
 
       const card = document.createElement('div');
-      card.className = `voice-select-card ${state.voice === v.id ? 'active' : ''}`;
+      const isCardActive = state.voice === v.id && (!v.model || normalizeModelId(v.model) === normalizeModelId(state.model));
+      card.className = `voice-select-card ${isCardActive ? 'active' : ''}`;
       card.innerHTML = `
         <div class="card-left">
           <div class="card-avatar">${avatarChar}</div>
@@ -3358,7 +3375,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       fd.append('file', chunkBlob, `chunk.${ext}`);
       fd.append('prompt', groundTruthText);
       if (state.customGroqKey) {
-        fd.append('api_key', state.customGroqKey);
+        fd.append('groq_key', state.customGroqKey);
       }
 
       let res;
@@ -3504,7 +3521,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       pill.id = 'reading-scroll-resume';
       pill.type = 'button';
       pill.className = 'reading-scroll-resume-pill';
-      pill.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Auto-scroll paused · Tap to sync</span>';
+      pill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Auto-scroll paused · Tap to sync</span>';
       pill.addEventListener('click', (e) => {
         e.stopPropagation();
         state.userScrollIntent = false;
@@ -3683,7 +3700,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (el.ribbonProgress) el.ribbonProgress.style.width = `${pct}%`;
     if (el.ribbonPlayhead) el.ribbonPlayhead.style.left = `${pct}%`;
     if (el.ribbonTimeDisplay) {
-      el.ribbonTimeDisplay.textContent = `${fmtTime(curTime)} / ${fmtTime(total)}`;
+      const dispTotal = (total > 0 && total < 1) ? 1 : total;
+      el.ribbonTimeDisplay.textContent = `${fmtTime(curTime)} / ${fmtTime(dispTotal)}`;
     }
   }
 
@@ -4402,7 +4420,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       model: state.model,
       voice: state.voice,
       speed: state.speed,
-      api_key: state.customOpenRouterKey || null,
+      openrouter_key: state.customOpenRouterKey || null,
       deepgram_key: state.customDeepgramKey || null,
       mistral_key: state.customMistralKey || null,
       elevenlabs_key: state.customElevenLabsKey || null,
@@ -4439,7 +4457,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       headers['X-Cloudflare-Account'] = state.customCfAccount;
     }
     if (state.customOpenRouterKey) {
-      headers['Authorization'] = `Bearer ${state.customOpenRouterKey}`;
+      headers['X-OpenRouter-Key'] = state.customOpenRouterKey;
     }
 
     const retryDelays = [500, 1000, 2000, 4000];
@@ -4533,7 +4551,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     const currentGenId = Date.now();
 
-    // Stop any existing queue playback cleanly
+    // Stop any existing queue, preview, or vault playback cleanly
+    stopVaultPlayback();
+    if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.stopPreview === 'function') {
+      window.__VOX_BRIDGE.stopPreview();
+    }
     if (state.playbackQueue && typeof state.playbackQueue.stop === 'function') {
       state.playbackQueue.stop();
     }
@@ -4923,6 +4945,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     });
 
     audio.addEventListener('play', () => {
+      stopVaultPlayback();
+      if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.stopPreview === 'function') {
+        window.__VOX_BRIDGE.stopPreview();
+      }
       state.isPlaying = true;
       state.wantsPlayback = true;
       if (state.playbackQueue) state.playbackQueue.waitingForChunk = -1;
@@ -5095,10 +5121,18 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         el.floatingDockContainer.classList.remove('player-active');
       }
     });
+
+    let resizeWaveTimer = null;
+    window.addEventListener('resize', () => {
+      if (!el.dockPlayer || el.dockPlayer.classList.contains('hidden')) return;
+      clearTimeout(resizeWaveTimer);
+      resizeWaveTimer = setTimeout(drawDockWaveform, 100);
+    });
   }
 
   function updateTimeDisplay(cur, total) {
-    el.playerTimeDisplay.textContent = `${fmtTime(cur)} / ${fmtTime(total)}`;
+    const dispTotal = (total > 0 && total < 1) ? 1 : total;
+    el.playerTimeDisplay.textContent = `${fmtTime(cur)} / ${fmtTime(dispTotal)}`;
   }
 
   async function ensureMasterBlob() {
@@ -5429,6 +5463,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       if (el.micHalo) el.micHalo.classList.add('recording');
       if (el.btnBigRecord) el.btnBigRecord.classList.add('is-recording');
+      const recDot = document.getElementById('recording-dot');
+      if (recDot) recDot.classList.add('led-dot--red');
       const recLbl = document.getElementById('label-record-toggle');
       if (recLbl) recLbl.textContent = 'Stop Recording';
       const sttLbl = document.getElementById('stt-status-label');
@@ -5449,6 +5485,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         state.isRecording = false;
         if (el.micHalo) el.micHalo.classList.remove('recording');
         if (el.btnBigRecord) el.btnBigRecord.classList.remove('is-recording');
+        if (recDot) recDot.classList.remove('led-dot--red');
         if (recLbl) recLbl.textContent = 'Record Mic';
         if (sttLbl) sttLbl.textContent = state.recChunks.length > 0 ? 'Recorded' : 'Ready';
         if (el.sttHintDisplay) el.sttHintDisplay.textContent = 'Recording finished. Press Transcribe Audio below.';
@@ -5498,6 +5535,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     const canvas = el.sttLiveCanvas;
     const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(260, Math.round((rect.width || 260) * dpr));
+    canvas.height = Math.max(36, Math.round((rect.height || 54) * dpr));
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-signal').trim() || '#D44824';
 
     function draw() {
@@ -5506,13 +5547,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       state.micAnalyser.getByteFrequencyData(buf);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const bars = 20;
-      const bw = (canvas.width / bars) - 2;
+      const bars = 36;
+      const gap = Math.max(2, Math.round(2 * dpr));
+      const bw = Math.max(2, (canvas.width / bars) - gap);
 
       for (let i = 0; i < bars; i++) {
         const energy = (buf[i % buf.length] || 0) / 255;
-        const bh = Math.max(3, energy * canvas.height);
-        const x = i * (bw + 2);
+        const bh = Math.max(Math.round(4 * dpr), energy * (canvas.height - 6 * dpr));
+        const x = i * (bw + gap);
         const y = (canvas.height - bh) / 2;
         ctx.fillStyle = accent;
         ctx.fillRect(x, y, bw, bh);
@@ -5544,7 +5586,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     formData.append('file', upload, upload.name || `speech.${recExt}`);
     formData.append('model', 'whisper-large-v3-turbo');
     formData.append('engine', useDeepgram ? 'deepgram' : 'whisper');
-    if (state.customGroqKey) formData.append('api_key', state.customGroqKey);
+    if (state.customGroqKey) formData.append('groq_key', state.customGroqKey);
     if (state.customDeepgramKey) formData.append('deepgram_key', state.customDeepgramKey);
 
     try {
@@ -5607,13 +5649,13 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           clearTimeout(confirmTimer);
           confirmTimer = setTimeout(() => {
             el.btnClearAllLib.classList.remove('confirming');
-            el.btnClearAllLib.textContent = 'Clear All Clips';
+            el.btnClearAllLib.textContent = 'Clear All';
           }, 3500);
           return;
         }
         clearTimeout(confirmTimer);
         el.btnClearAllLib.classList.remove('confirming');
-        el.btnClearAllLib.textContent = 'Clear All Clips';
+        el.btnClearAllLib.textContent = 'Clear All';
         state.library = [];
         localStorage.setItem('voxflow_library', JSON.stringify([]));
         renderLibraryItems();
@@ -6132,11 +6174,11 @@ function wireFavoriteToggle() {
   updateFavoriteToggleBtn();
 }
 
-function selectVoice(voiceId) {
+function selectVoice(voiceId, modelId = null) {
   if (!voiceId) return;
   studioState.currentVoiceId = voiceId;
   if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.selectVoice === 'function') {
-    window.__VOX_BRIDGE.selectVoice(voiceId, { persist: true });
+    window.__VOX_BRIDGE.selectVoice(voiceId, { modelId, persist: true });
     studioState.currentVoiceId = window.__VOX_BRIDGE.getActiveVoiceId() || voiceId;
   } else {
     try { localStorage.setItem('nas.lastVoice', voiceId); } catch (_) {}
@@ -6169,7 +6211,9 @@ async function captureGeneratedAudio(blob, text) {
     await loadVoices();
   }
   const activeId = (window.__VOX_BRIDGE && window.__VOX_BRIDGE.getActiveVoiceId()) || studioState.currentVoiceId;
-  const voice = studioState.voices.find((v) => v.id === activeId);
+  const activeModel = (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.getActiveModelId === 'function') ? window.__VOX_BRIDGE.getActiveModelId() : null;
+  const voice = (activeModel && studioState.voices.find((v) => v.id === activeId && v.model === activeModel))
+    || studioState.voices.find((v) => v.id === activeId);
   const voiceName = voice ? voice.name : (activeId || 'voice');
   const createdAt = Date.now();
   const ext = extFromMime(blob.type);
@@ -6232,8 +6276,8 @@ async function boot() {
 
   initPalette({
     voicesProvider: async () => studioState.voices.length ? studioState.voices : await loadVoices(),
-    onSelect: (voiceId) => {
-      selectVoice(voiceId);
+    onSelect: (voiceId, modelId) => {
+      selectVoice(voiceId, modelId);
       showToast('Voice switched', false);
     }
   });

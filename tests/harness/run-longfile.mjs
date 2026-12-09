@@ -32,7 +32,7 @@ await start(PORT);
 
 const browser = await chromium.launch({
   headless: true,
-  executablePath: process.env.CHROME_BIN || 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe',
+  executablePath: process.env.CHROME_BIN || (fs.existsSync('C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe') ? 'C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe' : 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe'),
   args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-dev-shm-usage']
 });
 const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });

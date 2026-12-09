@@ -7,7 +7,8 @@ import { start, stats } from './mock-tts-server.mjs';
 const requireFrom = createRequire('Z:/code/vibe code/3d world i can roam through on a web app/x.js');
 const { chromium } = requireFrom('playwright');
 const PORT = 8898;
-const CHROME = 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe';
+import fs from 'node:fs';
+const CHROME = process.env.CHROME_BIN || (fs.existsSync('C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe') ? 'C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe' : 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe');
 
 const sentence = 'The lighthouse keeper counted every wave that broke against the rocks below his window, and in the counting he found a rhythm that matched the beating of his own tired heart. ';
 const longText = (sentence + 'He wrote each measurement into a ledger bound in green cloth, pressing the pencil hard enough to leave a mark on the page beneath. ').repeat(14);

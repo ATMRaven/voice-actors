@@ -35,8 +35,8 @@ If your client supports **Model Context Protocol (MCP)** (e.g. Claude Desktop, C
 
 | Tool Name | Purpose | Parameters |
 | :--- | :--- | :--- |
-| `tts_generate_speech` | Synthesizes text into high-fidelity speech audio saved directly to a local disk file (`.mp3` or `.wav`). | `text` (string, required), `voice` (string, default: `"flux-alexis-en"`), `model` (string, default: `"deepgram/flux-tts"`), `outputFilePath` (string), `speed` (number, default: `1.0`), `apiKey` (string), `mistralApiKey` (string), `deepgramApiKey` (string) |
-| `tts_list_voices` | Returns all 67+ available neural voices with emotion presets, accent, gender, and tone descriptions. | `filter` (string: `"all"`, `"Mistral"`, `"recommended"`, `"Female"`, `"Male"`, `"British"`, `"US"`, `"Indian"`, `"Irish"`) |
+| `tts_generate_speech` | Synthesizes text into high-fidelity speech audio saved directly to a local disk file (`.mp3` or `.wav`). | `text` (string, required), `voice` (string, default: `"flux-alexis-en"`), `model` (string, default: `"deepgram/flux-tts:free"`), `outputFilePath` (string), `speed` (number, default: `1.0`), `apiKey` (string), `mistralApiKey` (string), `deepgramApiKey` (string) |
+| `tts_list_voices` | Returns all 147+ available neural voice presets across 9 providers (HeyGen, Fish Audio, Mistral, Deepgram, Cartesia, ElevenLabs, Gemini, Groq Orpheus, Cloudflare MeloTTS). | `filter` (string: `"all"`, `"HeyGen"`, `"Fish"`, `"Mistral"`, `"Deepgram"`, `"Cartesia"`, `"ElevenLabs"`, `"Gemini"`, `"Groq"`, `"Cloudflare"`, `"recommended"`, `"Female"`, `"Male"`, `"British"`, `"US"`, `"Indian"`, `"Irish"`) |
 | `tts_transcribe` | Transcribes any local audio file on disk to text using Groq Whisper Large V3 Turbo. | `filePath` (string, required), `apiKey` (string) |
 | `tts_align_words` | Extracts precise word-level start and end timestamps (in seconds) synchronized to speech audio. | `filePath` (string, required), `prompt` (string, ground-truth script), `apiKey` (string) |
 | `tts_generate_api_key` | Generates a cryptographically signed VoxFlow API key with 120 req/min quota. | `name` (string, default: `"AI Agent"`) |
@@ -58,7 +58,9 @@ If your client supports **Model Context Protocol (MCP)** (e.g. Claude Desktop, C
 | `flux-gemma-en` | Gemma | Female | British English | Crisp, refined, BBC-style professional |
 | `flux-bree-en` | Bree | Female | US English | Conversational, approachable podcast host |
 | `flux-wade-en` | Wade | Male | US English | Deep resonant bass, cinematic voiceover |
-| `alloy` | S2.1 Multi-Voice | Adaptive | Multilingual | Fish Audio expressive multilingual neural model |
+| `nadine` | Nadine | Female | US English · **HeyGen Free** | Clear, warm 44.1kHz studio narration |
+| `gareth` | Gareth | Male | British English · **HeyGen Free** | Crisp documentary broadcast voice |
+| `alloy` | Fish S3 Pro / S2.1 | Adaptive | Multilingual · **Free** | Fish Audio S3 Pro (`fish-audio/s3-pro:free`) & S2.1 expressive neural model |
 
 ---
 

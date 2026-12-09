@@ -47,7 +47,11 @@ function applyFilter(query) {
     return (
       String(v.name || '').toLowerCase().includes(q) ||
       String(v.id || '').toLowerCase().includes(q) ||
-      String(v.language || '').toLowerCase().includes(q)
+      String(v.language || '').toLowerCase().includes(q) ||
+      String(v.accent || '').toLowerCase().includes(q) ||
+      String(v.provider || '').toLowerCase().includes(q) ||
+      String(v.tone || '').toLowerCase().includes(q) ||
+      String(v.gender || '').toLowerCase().includes(q)
     );
   });
   activeIndex = 0;
@@ -80,7 +84,8 @@ function renderRows() {
 
     const meta = document.createElement('span');
     meta.className = 'palette-row-meta';
-    meta.textContent = voice.language || '';
+    const metaParts = [voice.provider, voice.language || voice.accent].filter(Boolean);
+    meta.textContent = metaParts.join(' · ');
 
     row.appendChild(label);
     row.appendChild(meta);
@@ -103,7 +108,7 @@ function moveActive(delta) {
 function chooseActive() {
   const voice = filtered[activeIndex];
   if (!voice) return;
-  if (typeof onChoose === 'function') onChoose(voice.id);
+  if (typeof onChoose === 'function') onChoose(voice.id, voice.model || null);
   closePalette();
 }
 

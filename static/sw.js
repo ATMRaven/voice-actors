@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voice-actors-v7';
+const CACHE_NAME = 'voice-actors-v8';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -59,7 +59,8 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         try {
           const response = await fetch(event.request);
-          if (response.status === 200) {
+          const ct = (response.headers.get('content-type') || '').toLowerCase();
+          if (response.status === 200 && ct.startsWith('audio/')) {
             cache.put(event.request, response.clone());
           }
           return response;

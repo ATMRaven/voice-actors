@@ -6,13 +6,13 @@
   <title>Voice Actors — Offline</title>
   <style>
     :root {
-      --bg: #F3F1EC; --surface: #FCFBF8; --text: #151517; --sub: #56534B;
-      --border: rgba(21,21,23,0.1); --cta-bg: #151517; --cta-fg: #FCFBF8; --accent: #D44824;
+      --bg: #D3D5D9; --surface: #E6E7E9; --text: #111315; --sub: #3A3E46;
+      --border: #C4C7CE; --cta-bg: #FF4D00; --cta-fg: #FFFFFF; --accent: #FF4D00;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #131416; --surface: #1B1C1F; --text: #F4F1EA; --sub: #ABA69D;
-        --border: rgba(244,241,234,0.1); --cta-bg: #F4F1EA; --cta-fg: #131416; --accent: #EE6C45;
+        --bg: #0E0F12; --surface: #1C1E22; --text: #F3F4F6; --sub: #9CA3AF;
+        --border: #2F343D; --cta-bg: #FF4D00; --cta-fg: #FFFFFF; --accent: #FF4D00;
       }
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -53,7 +53,11 @@
   </div>
   <script>
     document.getElementById('retry').addEventListener('click', function () {
-      location.replace('https://voxflow-809.pages.dev/');
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+        location.replace('https://voxflow-809.pages.dev/');
+      } else {
+        location.replace('/');
+      }
     });
   </script>
 </body>

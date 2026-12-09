@@ -89,30 +89,30 @@ const FISH_S3_VOICES = [
 ];
 
 const HEYGEN_VOICES = [
-  { id: "nadine", name: "Nadine", gender: "Female", accent: "Natural Studio", tone: "Warm & Clear", provider: "HeyGen", recommended: true },
-  { id: "tabitha", name: "Tabitha", gender: "Female", accent: "Natural Studio", tone: "Bright & Expressive", provider: "HeyGen", recommended: true },
-  { id: "bram", name: "Bram", gender: "Male", accent: "Natural Studio", tone: "Grounded & Calm", provider: "HeyGen", recommended: true },
-  { id: "gareth", name: "Gareth", gender: "Male", accent: "British English", tone: "Crisp & Authoritative", provider: "HeyGen", recommended: true },
-  { id: "noelle", name: "Noelle", gender: "Female", accent: "Natural Studio", tone: "Smooth & Polished", provider: "HeyGen", recommended: true },
-  { id: "meredith", name: "Meredith", gender: "Female", accent: "Natural Studio", tone: "Articulate & Balanced", provider: "HeyGen", recommended: true },
-  { id: "sabrina", name: "Sabrina", gender: "Female", accent: "Natural Studio", tone: "Dynamic & Engaging", provider: "HeyGen", recommended: true },
-  { id: "lucian", name: "Lucian", gender: "Male", accent: "Natural Studio", tone: "Rich & Narrative", provider: "HeyGen", recommended: true },
-  { id: "weston", name: "Weston", gender: "Male", accent: "US English", tone: "Confident & Direct", provider: "HeyGen", recommended: true },
-  { id: "vincent", name: "Vincent", gender: "Male", accent: "Natural Studio", tone: "Deep & Resonant", provider: "HeyGen", recommended: true },
-  { id: "soren", name: "Soren", gender: "Male", accent: "Natural Studio", tone: "Calm & Measured", provider: "HeyGen" },
-  { id: "elowen", name: "Elowen", gender: "Female", accent: "Natural Studio", tone: "Soft & Melodic", provider: "HeyGen" },
-  { id: "jocelyn", name: "Jocelyn", gender: "Female", accent: "Natural Studio", tone: "Friendly & Conversational", provider: "HeyGen" },
-  { id: "marielle", name: "Marielle", gender: "Female", accent: "Natural Studio", tone: "Poised & Elegant", provider: "HeyGen" },
-  { id: "corinne", name: "Corinne", gender: "Female", accent: "Natural Studio", tone: "Clear & Informative", provider: "HeyGen" },
-  { id: "kieran", name: "Kieran", gender: "Male", accent: "Natural Studio", tone: "Energetic & Crisp", provider: "HeyGen" },
-  { id: "hugh", name: "Hugh", gender: "Male", accent: "British English", tone: "Mature & Steady", provider: "HeyGen" },
-  { id: "ewan", name: "Ewan", gender: "Male", accent: "Natural Studio", tone: "Warm & Approachable", provider: "HeyGen" },
-  { id: "jonah", name: "Jonah", gender: "Male", accent: "Natural Studio", tone: "Modern & Relaxed", provider: "HeyGen" },
-  { id: "iona", name: "Iona", gender: "Female", accent: "Natural Studio", tone: "Gentle & Storytelling", provider: "HeyGen" },
-  { id: "cecily", name: "Cecily", gender: "Female", accent: "British English", tone: "Refined & Articulated", provider: "HeyGen" },
-  { id: "simon", name: "Simon", gender: "Male", accent: "Natural Studio", tone: "Professional & Neutral", provider: "HeyGen" },
-  { id: "felicity", name: "Felicity", gender: "Female", accent: "British English", tone: "Upbeat & Cheerful", provider: "HeyGen" },
-  { id: "rory", name: "Rory", gender: "Male", accent: "Natural Studio", tone: "Youthful & Lively", provider: "HeyGen" }
+  { id: "nadine", name: "Nadine", gender: "Female", accent: "US English", tone: "Clear & Conversational", provider: "HeyGen", recommended: true },
+  { id: "tabitha", name: "Tabitha", gender: "Female", accent: "US English", tone: "Warm & Narrative", provider: "HeyGen", recommended: true },
+  { id: "bram", name: "Bram", gender: "Male", accent: "US English", tone: "Deep & Grounded", provider: "HeyGen", recommended: true },
+  { id: "gareth", name: "Gareth", gender: "Male", accent: "British English", tone: "Crisp & Documentary", provider: "HeyGen", recommended: true },
+  { id: "noelle", name: "Noelle", gender: "Female", accent: "US English", tone: "Bright & Engaging", provider: "HeyGen", recommended: true },
+  { id: "meredith", name: "Meredith", gender: "Female", accent: "US English", tone: "Articulate & Studio", provider: "HeyGen", recommended: true },
+  { id: "sabrina", name: "Sabrina", gender: "Female", accent: "US English", tone: "Upbeat & Modern", provider: "HeyGen", recommended: true },
+  { id: "lucian", name: "Lucian", gender: "Male", accent: "US English", tone: "Smooth & Confident", provider: "HeyGen", recommended: true },
+  { id: "weston", name: "Weston", gender: "Male", accent: "US English", tone: "Authoritative & Calm", provider: "HeyGen", recommended: true },
+  { id: "vincent", name: "Vincent", gender: "Male", accent: "US English", tone: "Rich & Expressive", provider: "HeyGen", recommended: true },
+  { id: "soren", name: "Soren", gender: "Male", accent: "Nordic/Neutral", tone: "Composed & Minimal", provider: "HeyGen" },
+  { id: "elowen", name: "Elowen", gender: "Female", accent: "British English", tone: "Gentle & Poised", provider: "HeyGen" },
+  { id: "jocelyn", name: "Jocelyn", gender: "Female", accent: "US English", tone: "Natural & Friendly", provider: "HeyGen" },
+  { id: "marielle", name: "Marielle", gender: "Female", accent: "French/English", tone: "Refined & Melodic", provider: "HeyGen" },
+  { id: "corinne", name: "Corinne", gender: "Female", accent: "US English", tone: "Measured & Clear", provider: "HeyGen" },
+  { id: "kieran", name: "Kieran", gender: "Male", accent: "Irish English", tone: "Warm & Approachable", provider: "HeyGen" },
+  { id: "hugh", name: "Hugh", gender: "Male", accent: "British English", tone: "Classic Broadcast", provider: "HeyGen" },
+  { id: "ewan", name: "Ewan", gender: "Male", accent: "Scottish English", tone: "Distinctive & Steady", provider: "HeyGen" },
+  { id: "jonah", name: "Jonah", gender: "Male", accent: "US English", tone: "Casual & Direct", provider: "HeyGen" },
+  { id: "iona", name: "Iona", gender: "Female", accent: "Scottish English", tone: "Crisp & Expressive", provider: "HeyGen" },
+  { id: "cecily", name: "Cecily", gender: "Female", accent: "British English", tone: "Polished & Editorial", provider: "HeyGen" },
+  { id: "simon", name: "Simon", gender: "Male", accent: "British English", tone: "Structured & Calm", provider: "HeyGen" },
+  { id: "felicity", name: "Felicity", gender: "Female", accent: "British English", tone: "Vibrant & Articulated", provider: "HeyGen" },
+  { id: "rory", name: "Rory", gender: "Male", accent: "Irish English", tone: "Energetic & Clear", provider: "HeyGen" }
 ];
 
 const CARTESIA_VOICES = [
@@ -202,7 +202,8 @@ function base64ToArrayBuffer(base64) {
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS, DELETE",
-  "Access-Control-Allow-Headers": "Authorization, X-API-Key, Content-Type, HTTP-Referer, X-Title",
+  "Access-Control-Allow-Headers": "Authorization, X-API-Key, Content-Type, HTTP-Referer, X-Title, X-OpenRouter-Key, X-Deepgram-Key, X-Mistral-Key, X-ElevenLabs-Key, X-Gemini-Key, X-Cartesia-Key, X-Groq-Key, X-Cloudflare-Token, X-Cloudflare-Account",
+  "Access-Control-Expose-Headers": "X-Voice-Model, X-Voice-Name, X-Provider, Content-Disposition",
   "Access-Control-Max-Age": "86400"
 };
 
@@ -318,7 +319,7 @@ async function verifyVoxApiKey(keyStr, secret = DEFAULT_HMAC_SECRET) {
   const key = keyStr.trim();
 
   // 1. Direct third-party provider keys (Deepgram, OpenRouter, or Groq pass-through)
-  if (key.startsWith("sk-or-v1-")) {
+  if (key.startsWith("sk-or-")) {
     return { valid: true, name: "OpenRouter Direct Key", isProviderKey: true, provider: "openrouter", key };
   }
   if (key.startsWith("gsk_")) {
@@ -381,7 +382,7 @@ async function resolveClientApiKey(clientKey, secret) {
   const key = cleanSecret(clientKey);
   if (!key) return { valid: true, overrides: {} };
 
-  if (key.startsWith("sk-or-v1-")) return { valid: true, overrides: { openrouterKey: key } };
+  if (key.startsWith("sk-or-")) return { valid: true, overrides: { openrouterKey: key } };
   if (key.startsWith("sk_car_")) return { valid: true, overrides: { cartesiaKey: key } };
   if (key.startsWith("sk_")) return { valid: true, overrides: { elevenlabsKey: key } };
   if (key.startsWith("dg_") || (/^[a-zA-Z0-9]{40}$/.test(key) && !key.startsWith("vox_"))) {
@@ -497,7 +498,7 @@ export default {
         };
 
         const instruction = modeInstructions[mode] || modeInstructions.clean;
-        const visionModels = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-image"];
+        const visionModels = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-image"];
         let gData = null;
         let lastErr = "";
 
@@ -848,8 +849,8 @@ export default {
         openapi: "3.0.3",
         info: {
           title: "VoxFlow Neural Speech & Alignment API",
-          version: "2.1.0",
-          description: "Zero-latency neural TTS synthesis, whisper transcription, and word timestamp alignment."
+          version: "2.4.0",
+          description: "Zero-latency neural TTS synthesis, Whisper/Nova-2 transcription, multimodal OCR, and word timestamp alignment."
         },
         servers: [
           { url: "https://voxflow-809.pages.dev", description: "Cloudflare Pages Global Edge" },
@@ -933,7 +934,7 @@ export default {
         const ov = keyCheck.overrides;
 
         let deepgramKey = ov.deepgramKey || request.headers.get("X-Deepgram-Key") || body.deepgram_key || env.DEEPGRAM_API_KEY || "";
-        let openrouterKey = ov.openrouterKey || env.OPENROUTER_API_KEY || "";
+        let openrouterKey = ov.openrouterKey || request.headers.get("X-OpenRouter-Key") || body.openrouter_key || env.OPENROUTER_API_KEY || "";
         let mistralKey = ov.mistralKey || request.headers.get("X-Mistral-Key") || body.mistral_key || env.MISTRAL_API_KEY || "";
         let groqKey = ov.groqKey || request.headers.get("X-Groq-Key") || body.groq_key || env.GROQ_API_KEY || "";
         let cartesiaKey = ov.cartesiaKey || request.headers.get("X-Cartesia-Key") || body.cartesia_key || env.CARTESIA_API_KEY || "";
@@ -1624,10 +1625,12 @@ export default {
           return jsonResponse({ detail: "Groq API key required for transcription." }, 401);
         }
 
+        const requestedModel = (formData.get("model") || "whisper-large-v3-turbo").toString().trim() || "whisper-large-v3-turbo";
         const groqForm = new FormData();
         groqForm.append("file", file);
-        groqForm.append("model", "whisper-large-v3-turbo");
+        groqForm.append("model", requestedModel);
         groqForm.append("response_format", "verbose_json");
+        groqForm.append("timestamp_granularities[]", "word");
 
         const groqRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
           method: "POST",
@@ -1644,9 +1647,11 @@ export default {
 
         const result = await groqRes.json();
         return jsonResponse({
-          text: result.text || "",
+          text: (result.text || "").trim(),
           duration: result.duration || 0,
-          language: result.language || "auto"
+          language: result.language || "auto",
+          segments: result.segments || [],
+          words: result.words || []
         });
       } catch (e) {
         return jsonResponse({ detail: e.message }, 500);

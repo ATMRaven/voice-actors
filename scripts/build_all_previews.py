@@ -306,10 +306,78 @@ def generate_cloudflare_previews():
         else:
             print(f" -> Error {res.status_code} for {v['id']}: {res.text[:200]}")
 
+# =====================================================================
+# 6. HEYGEN VOICE TURBO PREVIEWS (OpenRouter Free Tier 44.1kHz PCM -> MP3)
+# =====================================================================
+def generate_heygen_previews():
+    print("\n--- 6. Generating HeyGen Voice Turbo Previews ---")
+    key = os.getenv("OPENROUTER_API_KEY") or credentials.get("OPENROUTER_API_KEY")
+    if not key:
+        print("OpenRouter API key missing!")
+        return
+
+    voices = [
+        ("nadine", "Nadine"), ("tabitha", "Tabitha"), ("bram", "Bram"), ("gareth", "Gareth"),
+        ("noelle", "Noelle"), ("meredith", "Meredith"), ("sabrina", "Sabrina"), ("lucian", "Lucian"),
+        ("weston", "Weston"), ("vincent", "Vincent"), ("soren", "Soren"), ("elowen", "Elowen"),
+        ("jocelyn", "Jocelyn"), ("marielle", "Marielle"), ("corinne", "Corinne"), ("kieran", "Kieran"),
+        ("hugh", "Hugh"), ("ewan", "Ewan"), ("jonah", "Jonah"), ("iona", "Iona"),
+        ("cecily", "Cecily"), ("simon", "Simon"), ("felicity", "Felicity"), ("rory", "Rory")
+    ]
+
+    import urllib3
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+    url = "https://openrouter.ai/api/v1/audio/speech"
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://voxflow-809.pages.dev",
+        "X-Title": "Voice Actors Studio"
+    }
+
+    for vid, vname in voices:
+        dest_file = os.path.join(PREVIEWS_DIR, f"{vid}.mp3")
+        if os.path.exists(dest_file) and os.path.getsize(dest_file) > 1000:
+            print(f"[HeyGen] {vid} already exists. Skipping.")
+            continue
+
+        print(f"[HeyGen] Synthesizing preview for {vname} ({vid})...")
+        payload = {
+            "model": "heygen/heygen-voice-1-turbo:free",
+            "voice": vid,
+            "input": f"Hello, I'm {vname}. Ready for studio voice synthesis on VoxFlow.",
+            "response_format": "pcm"
+        }
+        res = requests.post(url, headers=headers, json=payload, timeout=30, verify=False)
+        if res.status_code == 200 and len(res.content) > 1000:
+            raw = res.content
+            if raw[:4] == b"RIFF":
+                temp_wav = dest_file + ".tmp.wav"
+                with open(temp_wav, "wb") as f:
+                    f.write(raw)
+                try:
+                    convert_wav_to_mp3(temp_wav, dest_file)
+                finally:
+                    if os.path.exists(temp_wav):
+                        os.remove(temp_wav)
+            elif raw[:3] == b"ID3" or (len(raw) >= 2 and raw[0] == 0xFF and (raw[1] & 0xE0) == 0xE0):
+                with open(dest_file, "wb") as f:
+                    f.write(raw)
+            else:
+                convert_pcm_to_mp3(raw, 44100, dest_file)
+            print(f" -> Saved {vid}.mp3 ({os.path.getsize(dest_file)} bytes)")
+        else:
+            print(f" -> Error {res.status_code} for {vid}: {res.text[:200]}")
+
 if __name__ == "__main__":
-    generate_elevenlabs_previews()
-    generate_cartesia_previews()
-    generate_gemini_previews()
-    generate_groq_previews()
-    generate_cloudflare_previews()
+    if "--heygen-only" in sys.argv:
+        generate_heygen_previews()
+    else:
+        generate_elevenlabs_previews()
+        generate_cartesia_previews()
+        generate_gemini_previews()
+        generate_groq_previews()
+        generate_cloudflare_previews()
+        generate_heygen_previews()
     print("\nAll preview generation tasks finished!")

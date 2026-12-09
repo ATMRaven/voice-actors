@@ -138,8 +138,12 @@ export async function renderVault(container) {
     actions.appendChild(dlBtn);
     actions.appendChild(delBtn);
 
-    card.appendChild(title);
-    card.appendChild(metaLine);
+    const bodyWrap = document.createElement('div');
+    bodyWrap.className = 'archive-item-body';
+    bodyWrap.appendChild(title);
+    bodyWrap.appendChild(metaLine);
+
+    card.appendChild(bodyWrap);
     card.appendChild(actions);
     container.appendChild(card);
   }
@@ -149,8 +153,13 @@ export async function renderVault(container) {
 export async function replay(id) {
   const blob = await getAudio(id);
   if (!blob) return;
-  if (typeof window !== 'undefined' && window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
-    window.__VOX_BRIDGE.pauseMainPlayer();
+  if (typeof window !== 'undefined' && window.__VOX_BRIDGE) {
+    if (typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
+      window.__VOX_BRIDGE.pauseMainPlayer();
+    }
+    if (typeof window.__VOX_BRIDGE.stopPreview === 'function') {
+      window.__VOX_BRIDGE.stopPreview();
+    }
   }
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(blob);
@@ -200,8 +209,13 @@ export async function download(id) {
 export async function togglePlayPause() {
   if (!currentAudio) return;
   if (currentAudio.paused) {
-    if (typeof window !== 'undefined' && window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
-      window.__VOX_BRIDGE.pauseMainPlayer();
+    if (typeof window !== 'undefined' && window.__VOX_BRIDGE) {
+      if (typeof window.__VOX_BRIDGE.pauseMainPlayer === 'function') {
+        window.__VOX_BRIDGE.pauseMainPlayer();
+      }
+      if (typeof window.__VOX_BRIDGE.stopPreview === 'function') {
+        window.__VOX_BRIDGE.stopPreview();
+      }
     }
     try {
       await currentAudio.play();

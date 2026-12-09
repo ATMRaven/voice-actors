@@ -44,9 +44,15 @@ eleven = [
 
 mistral = ["en_paul", "gb_jane", "gb_oliver", "fr_marie"]
 fish = ["alloy"]
+heygen = [
+    "nadine", "tabitha", "bram", "gareth", "noelle", "meredith", "sabrina", "lucian",
+    "weston", "vincent", "soren", "elowen", "jocelyn", "marielle", "corinne", "kieran",
+    "hugh", "ewan", "jonah", "iona", "cecily", "simon", "felicity", "rory"
+]
 
 all_expected = [
     ("Deepgram Flux", deepgram),
+    ("HeyGen Voice Turbo", heygen),
     ("Cartesia Sonic", cartesia),
     ("Google Gemini", gemini),
     ("Groq Orpheus", groq),

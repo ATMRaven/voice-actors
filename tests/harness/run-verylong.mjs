@@ -22,7 +22,9 @@ const check = (name, pass, detail) => {
 };
 
 await start(PORT);
-const browser = await chromium.launch({ headless: true, executablePath: 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+import fs from 'node:fs';
+const CHROME = process.env.CHROME_BIN || (fs.existsSync('C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe') ? 'C:/Users/acer nitro/.gemini/tools/chromium/chrome.exe' : 'A:/Caches/ms-playwright/chromium-1228/chrome-win64/chrome.exe');
+const browser = await chromium.launch({ headless: true, executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 const ctx = await browser.newContext({ serviceWorkers: 'block' });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

@@ -1,6 +1,6 @@
 # VoxFlow Studio — REST API Documentation
 
-> **Version**: 2.1.0  
+> **Version**: 2.4.0  
 > **Global Edge Base URL**: `https://voxflow-809.pages.dev`  
 > **Local Base URL**: `http://127.0.0.1:8000`  
 > **Interactive OpenAPI Spec**: `GET /api/docs`
@@ -9,12 +9,13 @@
 
 ## 🌟 Overview
 
-VoxFlow Studio provides high-performance, studio-grade neural audio services powered by Cloudflare Pages Edge Workers, OpenRouter free neural TTS models, and Groq LPUs for Whisper transcription:
+VoxFlow Studio provides high-performance, studio-grade neural audio services powered by Cloudflare Pages Edge Workers, direct low-latency provider integrations, OpenRouter free neural TTS models, and Groq LPUs:
 
-1. **Neural Speech Synthesis (TTS)**: 36+ human-like voices (Deepgram Flux & Fish Audio S2.1) returning instant streaming MP3/WAV audio.
-2. **Speech-to-Text (STT)**: Instant transcription powered by Groq Whisper Large V3 Turbo.
+1. **Neural Speech Synthesis (TTS)**: 120+ distinct voices (147+ presets including Mistral's 30 emotion shades) across 11 models — Deepgram Flux, HeyGen Voice Turbo (Free, 24 voices), Fish Audio S3 Pro & S2.1 Pro (Free), ElevenLabs Multilingual v2, Cartesia Sonic 3.6, Mistral Voxtral, Google Gemini 2.5 Audio, Groq Orpheus (English & Saudi Arabic), and Cloudflare Workers AI MeloTTS.
+2. **Speech-to-Text (STT)**: Instant transcription powered by Groq Whisper Large V3 Turbo (`engine=whisper`) or Deepgram Nova-2 (`engine=deepgram`).
 3. **Forced Word Alignment**: Millisecond-accurate word start/end timestamps synchronized with audio playback.
-4. **Developer & AI Agent API Keys**: Cryptographically signed HMAC-SHA256 tokens for rate-limited, authenticated API usage.
+4. **Multimodal OCR (`POST /api/extract-image`)**: Extracts clean speakable script text, summaries, or dev-log explanations from screenshots via Gemini Vision.
+5. **Developer & AI Agent API Keys**: Cryptographically signed HMAC-SHA256 tokens for authenticated API usage.
 
 ---
 
@@ -30,11 +31,10 @@ or
 X-API-Key: <API_KEY>
 ```
 
-### Supported API Key Formats:
+### Supported API Key Formats & Provider Override Headers:
 - **VoxFlow Signed Token**: `vox_live_<base64url_payload>.<hmac_signature>` (obtained from `POST /api/keys/generate` or via the web UI).
-- **Direct Deepgram Key**: `Token <DEEPGRAM_API_KEY>` or `X-Deepgram-Key: <key>` (powers direct native Deepgram Flux synthesis with zero OpenRouter dependency).
-- **Direct OpenRouter Key**: `sk-or-v1-...` (used for Fish Audio S2.1 Pro or OpenRouter models).
-- **Direct Groq Key**: `gsk_...` (used directly for Whisper transcription & alignment).
+- **Direct Provider Override Headers**: `X-Deepgram-Key`, `X-OpenRouter-Key`, `X-Mistral-Key`, `X-ElevenLabs-Key`, `X-Cartesia-Key`, `X-Gemini-Key`, `X-Groq-Key`, `X-Cloudflare-Token`, `X-Cloudflare-Account`.
+- **Direct Bearer Keys**: `sk-or-...` (OpenRouter for HeyGen Voice Turbo & Fish Audio S3/S2.1), `dg_...` (Deepgram), `gsk_...` (Groq), `sk_car_...` (Cartesia), `sk_...` (ElevenLabs), `mstrl_...` (Mistral), `AIzaSy...` (Gemini).
 
 > **Note on OpenRouter Deepgram 404**: OpenRouter decommissioned the free community endpoint `deepgram/flux-tts:free` (404 No endpoints found). VoxFlow now natively connects directly to Deepgram's official API (`/v2/speak?model={voice}`) using your `DEEPGRAM_API_KEY`, bypassing OpenRouter completely for instant, broadcast-quality audio.
 
