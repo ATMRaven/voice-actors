@@ -2,11 +2,11 @@
   "versionName": "1.4.0",
   "versionCode": 10400,
   "apkUrl": "https://github.com/ATMRaven/voice-actors/releases/latest/download/voice-actors-latest.apk",
-  "sha256": "0704e40ca56acd3341c5226fa2795ac811d5ea0e7f88998a6411e8ce9c2de01a",
-  "sizeBytes": 9759616,
+  "sha256": "dab864101df7afa345589b7a79db61ccc6a3a87264b84b4bce37ec5f8c1f1e45",
+  "sizeBytes": 11546405,
   "minSupportedVersionCode": 1,
   "mandatory": false,
-  "releaseNotes": "v1.3.0: TE-01 Field Console hardware redesign, Graphite Dark Mode, persistent default TTS voice, HeyGen Voice Turbo & Fish Audio S3 Pro free models, and playback/UI fixes.",
-  "publishedAt": "2026-12-15T11:23:07.426Z",
+  "releaseNotes": "v1.4.0: Fixed long-text (>3k char) playback dropoffs & word-sync drift (DP alignment, Deepgram Nova-2 failover, clean Xing VBR MP3 muxing, full-script control-bar scrubbing) and added Paste Text Brief mode for Summary & Dev Log without screenshots.",
+  "publishedAt": "2026-12-15T11:25:00Z",
   "version": "1.4.0"
 }
