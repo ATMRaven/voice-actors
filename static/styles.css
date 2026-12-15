@@ -258,7 +258,7 @@ select:focus-visible,
   white-space: nowrap;
 }
 
-.te-key:hover:where(:not(:disabled):not(.is-active):not(.active):not([aria-current="page"])) {
+.te-key:hover:where(:not(:disabled):not(.is-active):not(.active):not(.is-selected):not([aria-current="page"])) {
   background: var(--chassis-hi);
   border-color: var(--ui-border-strong);
 }
@@ -278,6 +278,7 @@ select:focus-visible,
 
 .te-key.is-active,
 .te-key.active,
+.te-key.is-selected,
 .vx-nav__item[aria-current="page"] {
   background: var(--oled);
   color: var(--oled-ink);
@@ -1182,10 +1183,16 @@ body.theme-dark .rack-module {
 }
 
 .vx-ribbon__track {
-  height: 6px;
+  height: 10px;
   border-radius: 999px;
   background: var(--surface-muted);
   overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.oled-bars-wrap {
+  touch-action: none;
 }
 
 .vx-ribbon__fill {
@@ -2792,7 +2799,48 @@ body.theme-dark .rack-module {
   overflow-x: auto;
 }
 
-/* Scan Modal */
+/* Scan & Text Brief Modal */
+.vx-scan-source-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vx-scan-source-tab.is-active {
+  background: var(--oled);
+  color: var(--oled-ink);
+  border-color: var(--accent-signal);
+}
+
+.vx-scan-text-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vx-scan-text-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vx-scan-text-actions .te-key {
+  flex: 1 1 auto;
+}
+
+.vx-scan-textarea {
+  min-height: 150px;
+  max-height: 260px;
+  resize: vertical;
+  width: 100%;
+}
+
+.vx-scan-text-meta {
+  font-size: 11px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
 .vx-scan-drop {
   position: relative;
   min-height: 120px;
@@ -2844,14 +2892,16 @@ body.theme-dark .rack-module {
 
 .vx-scan-modes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.mode-chip.is-selected {
+.mode-chip.is-selected,
+.mode-chip.is-selected:hover {
   background: var(--oled);
   color: var(--oled-ink);
   border-color: var(--accent-signal);
+  box-shadow: 0 2px 0 var(--oled-edge);
 }
 
 #extract-spinner-icon.is-spinning {

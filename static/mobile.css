@@ -89,15 +89,22 @@
   }
 
   .script-tools {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     width: 100%;
     gap: 6px;
   }
 
   .script-tools .te-key {
-    flex: 1 1 auto;
+    grid-column: span 2;
     padding: 6px 8px;
     font-size: 10px;
+    min-width: 0;
+  }
+
+  .script-tools #btn-scan-image,
+  .script-tools #btn-ai-brief {
+    grid-column: span 3;
   }
 
   /* Prevent mobile Safari/Chrome input auto-zoom */
@@ -350,7 +357,14 @@
   }
 
   .vx-scan-modes {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vx-scan-modes .mode-chip {
+    padding: 6px 6px;
+    font-size: 10px;
+    text-align: center;
+    justify-content: center;
   }
 
   .script-foot {

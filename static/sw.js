@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voice-actors-v8';
+const CACHE_NAME = 'voice-actors-v9';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

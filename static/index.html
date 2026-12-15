@@ -283,6 +283,12 @@
                       </svg>
                       <span>Scan</span>
                     </button>
+                    <button class="te-key te-key--yellow" id="btn-ai-brief" type="button" title="Summarize or Dev Log pasted text">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="14" y2="12" /><line x1="4" y1="18" x2="18" y2="18" />
+                      </svg>
+                      <span>Brief</span>
+                    </button>
                     <button class="te-key" id="btn-paste" type="button" title="Paste &amp; replace">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
@@ -986,15 +992,15 @@
   </div>
 
   <!-- =====================================================================
-       SCREENSHOT TO SPEECH MODAL
+       AI SCAN OCR & TEXT BRIEF (SUMMARY / DEV LOG) MODAL
        ===================================================================== -->
-  <div class="vx-backdrop hidden" id="modal-screenshot-scan" role="dialog" aria-modal="true" aria-label="Screenshot to Speech Scanner">
+  <div class="vx-backdrop hidden" id="modal-screenshot-scan" role="dialog" aria-modal="true" aria-label="AI Extract and Brief">
     <div class="vx-modal">
       <div class="vx-drag-pill" aria-hidden="true"></div>
       <div class="vx-modal__head">
         <div>
-          <h3 class="vx-modal__title">Scan OCR</h3>
-          <p class="micro-label">Extract text from image</p>
+          <h3 class="vx-modal__title" id="scan-modal-title">AI Extract &amp; Brief</h3>
+          <p class="micro-label" id="scan-modal-subtitle">Image OCR · Text Summary · Dev Log</p>
         </div>
         <button class="te-key te-key--icon" id="btn-close-screenshot-modal" type="button" aria-label="Close modal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1002,18 +1008,55 @@
       </div>
 
       <div class="vx-modal__body">
-        <div class="vx-scan-drop" id="screenshot-dropzone">
-          <input type="file" id="screenshot-file-input" accept="image/*" />
-          <div id="screenshot-drop-prompt" style="display:flex;flex-direction:column;align-items:center;gap:8px">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <div class="vx-scan-source-tabs" role="tablist" aria-label="Input source">
+          <button class="te-key vx-scan-source-tab is-active" id="tab-scan-image" data-source="image" type="button" role="tab" aria-selected="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
             </svg>
-            <p style="font-size:0.86rem;font-weight:600">Drop, upload, or paste (Ctrl+V)</p>
+            <span>Image</span>
+          </button>
+          <button class="te-key vx-scan-source-tab" id="tab-scan-text" data-source="text" type="button" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="14" y2="12" /><line x1="4" y1="18" x2="18" y2="18" />
+            </svg>
+            <span>Paste Text</span>
+          </button>
+        </div>
+
+        <div id="panel-scan-image">
+          <div class="vx-scan-drop" id="screenshot-dropzone">
+            <input type="file" id="screenshot-file-input" accept="image/*" />
+            <div id="screenshot-drop-prompt" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+              </svg>
+              <p style="font-size:0.86rem;font-weight:600">Drop, upload, or paste image (Ctrl+V)</p>
+            </div>
+            <div class="hidden" id="screenshot-preview-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+              <img id="screenshot-preview-img" alt="Screenshot preview" style="max-height:190px;border-radius:8px;object-fit:contain;border:1px solid var(--chassis-border)" />
+              <button type="button" class="te-key" id="btn-remove-screenshot">Remove</button>
+            </div>
           </div>
-          <div class="hidden" id="screenshot-preview-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px">
-            <img id="screenshot-preview-img" alt="Screenshot preview" style="max-height:190px;border-radius:8px;object-fit:contain;border:1px solid var(--chassis-border)" />
-            <button type="button" class="te-key" id="btn-remove-screenshot">Remove</button>
+        </div>
+
+        <div class="vx-scan-text-panel hidden" id="panel-scan-text">
+          <div class="vx-scan-text-actions">
+            <button class="te-key" id="btn-scan-paste-text" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+              </svg>
+              <span>Paste</span>
+            </button>
+            <button class="te-key" id="btn-scan-use-script" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span>Use Script</span>
+            </button>
+            <button class="te-key" id="btn-scan-clear-text" type="button">Clear</button>
           </div>
+          <textarea class="te-textarea vx-scan-textarea" id="scan-text-input" placeholder="Paste an article, notes, terminal error, diff, or stack trace to summarize or turn into a spoken dev log..."></textarea>
+          <div class="vx-scan-text-meta mono" id="scan-text-meta">0 words · 0 chars</div>
         </div>
 
         <div class="vx-field">

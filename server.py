@@ -1337,18 +1337,23 @@ async def align_speech_words(
     prompt: Optional[str] = Form(None),
     text: Optional[str] = Form(None),
     api_key: Optional[str] = Form(None),
-    groq_key: Optional[str] = Form(None)
+    groq_key: Optional[str] = Form(None),
+    deepgram_key: Optional[str] = Form(None)
 ):
     client_key = extract_api_key_from_req(request, api_key)
     key_overrides = resolve_client_api_key(client_key)
+    has_client_groq = bool(clean_secret(key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or groq_key))
     resolved_groq_key = clean_secret(
         key_overrides.get("groq_key") or request.headers.get("X-Groq-Key") or groq_key or DEFAULT_GROQ_KEY
     )
+    resolved_dg_key = clean_secret(
+        key_overrides.get("deepgram_key") or request.headers.get("X-Deepgram-Key") or deepgram_key or DEFAULT_DEEPGRAM_KEY
+    )
 
-    if not resolved_groq_key:
+    if not resolved_groq_key and not resolved_dg_key:
         raise HTTPException(
             status_code=401,
-            detail="Groq API key is required for word alignment."
+            detail="Deepgram or Groq API key is required for word alignment."
         )
 
     upload = file or audio
@@ -1359,51 +1364,97 @@ async def align_speech_words(
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty audio chunk uploaded.")
 
-    # Detect actual audio format from magic bytes or incoming metadata
     is_wav = file_bytes.startswith(b"RIFF") or (upload.filename and upload.filename.endswith(".wav"))
     filename = upload.filename or ("chunk.wav" if is_wav else "chunk.mp3")
     content_type = "audio/wav" if is_wav else (upload.content_type or "audio/mpeg")
-    align_prompt = prompt if prompt is not None else text
+    align_prompt = (prompt if prompt is not None else text) or ""
 
-    files = {
-        "file": (filename, file_bytes, content_type)
-    }
-    data = {
-        "model": "whisper-large-v3-turbo",
-        "response_format": "verbose_json",
-        "timestamp_granularities[]": "word"
-    }
-    if align_prompt:
-        data["prompt"] = align_prompt  # Guides Whisper with known ground-truth text
+    async def run_deepgram():
+        if not resolved_dg_key:
+            return None, 401, "Missing Deepgram key"
+        try:
+            r = await asyncio.to_thread(
+                http_session.post,
+                "https://api.deepgram.com/v1/listen?model=nova-2&punctuate=true&smart_format=true&detect_language=true",
+                headers={"Authorization": f"Token {resolved_dg_key}", "Content-Type": content_type},
+                data=file_bytes,
+                timeout=20
+            )
+            if r.status_code != 200:
+                return None, r.status_code, f"Deepgram alignment error ({r.status_code}): {r.text[:240]}"
+            dj = r.json()
+            ch = (dj.get("results", {}).get("channels") or [{}])[0]
+            alt = (ch.get("alternatives") or [{}])[0]
+            raw_words = alt.get("words") or []
+            if not raw_words:
+                return None, 502, "Deepgram returned no word timestamps"
+            words = [
+                {
+                    "word": str(w.get("punctuated_word") or w.get("word") or "").strip(),
+                    "start": float(w.get("start") or 0),
+                    "end": float(w.get("end") or 0)
+                }
+                for w in raw_words
+                if str(w.get("punctuated_word") or w.get("word") or "").strip()
+            ]
+            return {
+                "text": (alt.get("transcript") or "").strip(),
+                "duration": float(dj.get("metadata", {}).get("duration") or (words[-1]["end"] if words else 0)),
+                "words": words,
+                "segments": [],
+                "engine": "deepgram-nova-2"
+            }, 200, ""
+        except Exception as e:
+            return None, 502, f"Deepgram align exception: {e}"
 
-    headers = {
-        "Authorization": f"Bearer {resolved_groq_key}"
-    }
+    async def run_groq():
+        if not resolved_groq_key:
+            return None, 401, "Missing Groq key"
+        files = {"file": (filename, file_bytes, content_type)}
+        data = {
+            "model": "whisper-large-v3-turbo",
+            "response_format": "verbose_json",
+            "timestamp_granularities[]": "word"
+        }
+        if align_prompt:
+            data["prompt"] = align_prompt.strip()[:750]
+        try:
+            r = await asyncio.to_thread(
+                http_session.post,
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {resolved_groq_key}"},
+                files=files,
+                data=data,
+                timeout=20
+            )
+            if r.status_code != 200:
+                return None, r.status_code, f"Groq alignment error ({r.status_code}): {r.text[:240]}"
+            res = r.json()
+            words = res.get("words") or []
+            if not words:
+                return None, 502, "Groq Whisper returned no word timestamps"
+            return {
+                "text": res.get("text", "").strip(),
+                "duration": res.get("duration", 0),
+                "words": words,
+                "segments": res.get("segments", []),
+                "engine": "groq-whisper"
+            }, 200, ""
+        except Exception as e:
+            return None, 502, f"Groq align exception: {e}"
 
-    try:
-        resp = await asyncio.to_thread(
-            http_session.post,
-            "https://api.groq.com/openai/v1/audio/transcriptions",
-            headers=headers,
-            files=files,
-            data=data,
-            timeout=20
-        )
-    except Exception as e:
-        logger.error(f"Groq align error: {e}")
-        raise HTTPException(status_code=502, detail=f"Groq alignment connection failed: {e}")
+    has_arabic = bool(re.search(r"[\u0600-\u06FF]", align_prompt))
+    order = [run_groq, run_deepgram] if (has_client_groq or has_arabic) else [run_deepgram, run_groq]
+    errs = []
+    last_status = 502
+    for fn in order:
+        payload, status_code, err = await fn()
+        if payload:
+            return payload
+        errs.append(err)
+        last_status = status_code
 
-    if resp.status_code != 200:
-        logger.error(f"Groq align failed ({resp.status_code}): {resp.text}")
-        raise HTTPException(status_code=resp.status_code, detail=f"Groq alignment error: {resp.text}")
-
-    result = resp.json()
-    return {
-        "text": result.get("text", "").strip(),
-        "duration": result.get("duration", 0),
-        "words": result.get("words", []),
-        "segments": result.get("segments", [])
-    }
+    raise HTTPException(status_code=last_status, detail=" | ".join(errs))
 
 @app.post("/api/extract-image")
 async def extract_image_text(
@@ -1502,7 +1553,7 @@ async def extract_image_text(
     instruction = mode_instructions.get(mode, mode_instructions["clean"])
     b64_img = base64.b64encode(raw_bytes).decode("utf-8")
 
-    vision_models = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-image"]
+    vision_models = ["gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"]
     resp = None
     last_err = ""
 
@@ -1524,7 +1575,7 @@ async def extract_image_text(
             ],
             "generationConfig": {
                 "temperature": 0.2,
-                "maxOutputTokens": 2048
+                "maxOutputTokens": 4096
             }
         }
         try:
@@ -1558,6 +1609,148 @@ async def extract_image_text(
         "stats": {
             "chars": len(extracted_text),
             "words": len(extracted_text.split())
+        }
+    }
+
+
+@app.post("/api/transform-text")
+async def transform_pasted_text(
+    request: Request,
+    text: Optional[str] = Form(None),
+    mode: str = Form("summary"),
+    gemini_key: Optional[str] = Form(None),
+    mistral_key: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None)
+):
+    body_gemini_key = None
+    body_mistral_key = None
+    body_api_key = None
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+        if isinstance(body, dict):
+            text = body.get("text", text)
+            mode = body.get("mode", mode)
+            body_gemini_key = body.get("gemini_key")
+            body_mistral_key = body.get("mistral_key")
+            body_api_key = body.get("api_key")
+
+    raw_text = (text or "").strip()
+    if not raw_text:
+        raise HTTPException(status_code=400, detail="Please paste some text to transform.")
+    bounded_input = raw_text[:120000]
+    mode = (mode or "summary").lower()
+
+    client_key = extract_api_key_from_req(request, api_key or body_api_key)
+    key_overrides = resolve_client_api_key(client_key)
+
+    resolved_gemini_key = clean_secret(
+        key_overrides.get("gemini_key") or request.headers.get("X-Gemini-Key") or gemini_key or body_gemini_key or DEFAULT_GEMINI_KEY
+    )
+    resolved_mistral_key = clean_secret(
+        key_overrides.get("mistral_key") or request.headers.get("X-Mistral-Key") or mistral_key or body_mistral_key or DEFAULT_MISTRAL_KEY
+    )
+    if not resolved_gemini_key and not resolved_mistral_key:
+        raise HTTPException(status_code=400, detail="A Gemini or Mistral API key is required for text transformation.")
+
+    mode_instructions = {
+        "clean": (
+            "You are a text-to-speech script cleaner. Rewrite the user's pasted text into clean, natural spoken prose "
+            "while preserving all substantive meaning and details. Strip markdown syntax, hashtags, bullet symbols, "
+            "raw URLs, copy-paste UI chrome, timestamps, and broken line wraps. Preserve natural punctuation for speech. "
+            "Output ONLY the cleaned spoken text with no preamble, no quotes, and no commentary."
+        ),
+        "summary": (
+            "You are an executive audio briefing writer for a text-to-speech studio. Read the user's pasted text and "
+            "distill the key ideas, facts, and conclusions into clear, cohesive spoken paragraphs (typically 2 to 4 concise "
+            "paragraphs, scaled proportionally for very long input) written in natural conversational English ideal for "
+            "listening on headphones. Do NOT use bullet points, markdown symbols, headers, or preamble like 'Here is a summary'. "
+            "Output ONLY the spoken script."
+        ),
+        "devlog": (
+            "You are a senior software systems engineer creating a spoken audio devlog for a developer listening on headphones. "
+            "Read the pasted technical text (stack trace, terminal error, build log, git diff, changelog, code, or engineering notes) "
+            "and explain clearly in plain spoken English: what happened or changed, the exact root cause or architectural reason, "
+            "and the concrete fix or takeaway. Omit raw hex dumps, long file paths, repetitive stack frames, and markdown formatting. "
+            "Output ONLY the natural spoken explanation with no preamble or bullet symbols."
+        )
+    }
+    instruction = mode_instructions.get(mode, mode_instructions["summary"])
+    user_prompt = f"{instruction}\n\n---\nINPUT TEXT:\n{bounded_input}"
+
+    output_text = ""
+    used_engine = ""
+    errors = []
+
+    if resolved_gemini_key:
+        for g_model in ["gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"]:
+            g_url = f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent?key={resolved_gemini_key}"
+            try:
+                r = await asyncio.to_thread(
+                    http_session.post,
+                    g_url,
+                    json={
+                        "contents": [{"parts": [{"text": user_prompt}]}],
+                        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 4096}
+                    },
+                    timeout=25
+                )
+                if r.status_code == 200:
+                    cand = r.json().get("candidates", [{}])[0]
+                    parts = cand.get("content", {}).get("parts", [])
+                    out = "".join(p.get("text", "") for p in parts).strip()
+                    if out:
+                        output_text = out
+                        used_engine = g_model
+                        break
+                    errors.append(f"{g_model} empty response")
+                else:
+                    errors.append(f"{g_model} HTTP {r.status_code}")
+            except Exception as e:
+                errors.append(f"{g_model} {e}")
+
+    if not output_text and resolved_mistral_key:
+        try:
+            r = await asyncio.to_thread(
+                http_session.post,
+                "https://api.mistral.ai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {resolved_mistral_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "mistral-small-latest",
+                    "messages": [
+                        {"role": "system", "content": instruction},
+                        {"role": "user", "content": bounded_input}
+                    ],
+                    "temperature": 0.25,
+                    "max_tokens": 4096
+                },
+                timeout=25
+            )
+            if r.status_code == 200:
+                content = (r.json().get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
+                if content:
+                    output_text = content
+                    used_engine = "mistral-small-latest"
+                else:
+                    errors.append("mistral-small-latest empty response")
+            else:
+                errors.append(f"mistral-small-latest HTTP {r.status_code}")
+        except Exception as e:
+            errors.append(f"mistral-small-latest {e}")
+
+    if not output_text:
+        raise HTTPException(status_code=502, detail=f"Text transformation failed: {'; '.join(errors)}")
+
+    return {
+        "text": output_text,
+        "mode": mode,
+        "engine": used_engine,
+        "stats": {
+            "chars": len(output_text),
+            "words": len(output_text.split())
         }
     }
 

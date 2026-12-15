@@ -498,7 +498,7 @@ export default {
         };
 
         const instruction = modeInstructions[mode] || modeInstructions.clean;
-        const visionModels = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-image"];
+        const visionModels = ["gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
         let gData = null;
         let lastErr = "";
 
@@ -511,7 +511,7 @@ export default {
                 { inline_data: { mime_type: mimeType, data: imageBase64 } }
               ]
             }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 2048 }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 4096 }
           };
 
           try {
@@ -553,6 +553,166 @@ export default {
         });
       } catch (err) {
         return jsonResponse({ detail: `Vision extraction failed: ${err.message}` }, 500);
+      }
+    }
+
+    // POST /api/transform-text (Summarize, Dev Log, or Clean Pasted Text for Speech)
+    if (url.pathname === '/api/transform-text' && request.method === 'POST') {
+      try {
+        const contentType = request.headers.get("content-type") || "";
+        let rawText = "";
+        let mode = "summary";
+        let bodyGeminiKey = "";
+        let bodyMistralKey = "";
+        let bodyApiKey = null;
+
+        if (contentType.includes("multipart/form-data")) {
+          const formData = await request.formData();
+          rawText = String(formData.get("text") || "");
+          mode = String(formData.get("mode") || "summary").toLowerCase();
+          bodyGeminiKey = String(formData.get("gemini_key") || "");
+          bodyMistralKey = String(formData.get("mistral_key") || "");
+          bodyApiKey = formData.get("api_key");
+        } else {
+          let body;
+          try {
+            body = await request.json();
+          } catch (_) {
+            return jsonResponse({ detail: "Invalid JSON payload." }, 400);
+          }
+          rawText = String((body && body.text) || "");
+          mode = String((body && body.mode) || "summary").toLowerCase();
+          bodyGeminiKey = String((body && body.gemini_key) || "");
+          bodyMistralKey = String((body && body.mistral_key) || "");
+          bodyApiKey = body && body.api_key;
+        }
+
+        rawText = rawText.trim();
+        if (!rawText) {
+          return jsonResponse({ detail: "Please paste some text to transform." }, 400);
+        }
+        const boundedInput = rawText.slice(0, 120000);
+
+        const clientKey = extractApiKey(request, { api_key: typeof bodyApiKey === "string" ? bodyApiKey : "" });
+        const keyCheck = await resolveClientApiKey(clientKey, secret);
+        if (!keyCheck.valid) return keyCheck.errorResponse;
+
+        const geminiKey = cleanSecret(
+          keyCheck.overrides.geminiKey ||
+          request.headers.get("X-Gemini-Key") ||
+          bodyGeminiKey ||
+          env.GEMINI_API_KEY ||
+          env.GEMINI_API_KEY_1 ||
+          env.GEMINI_API_KEY_2 ||
+          ""
+        );
+        const mistralKey = cleanSecret(
+          keyCheck.overrides.mistralKey ||
+          request.headers.get("X-Mistral-Key") ||
+          bodyMistralKey ||
+          env.MISTRAL_API_KEY ||
+          ""
+        );
+
+        if (!geminiKey && !mistralKey) {
+          return jsonResponse({ detail: "A Gemini or Mistral API key is required for text transformation. Please configure GEMINI_API_KEY in Settings." }, 400);
+        }
+
+        const modeInstructions = {
+          clean: "You are a text-to-speech script cleaner. Rewrite the user's pasted text into clean, natural spoken prose while preserving all substantive meaning and details. Strip markdown syntax, hashtags, bullet symbols, raw URLs, copy-paste UI chrome, timestamps, and broken line wraps. Preserve natural punctuation for speech. Output ONLY the cleaned spoken text with no preamble, no quotes, and no commentary.",
+          summary: "You are an executive audio briefing writer for a text-to-speech studio. Read the user's pasted text and distill the key ideas, facts, and conclusions into clear, cohesive spoken paragraphs (typically 2 to 4 concise paragraphs, scaled proportionally for very long input) written in natural conversational English ideal for listening on headphones. Do NOT use bullet points, markdown symbols, headers, or preamble like 'Here is a summary'. Output ONLY the spoken script.",
+          devlog: "You are a senior software systems engineer creating a spoken audio devlog for a developer listening on headphones. Read the pasted technical text (stack trace, terminal error, build log, git diff, changelog, code, or engineering notes) and explain clearly in plain spoken English: what happened or changed, the exact root cause or architectural reason, and the concrete fix or takeaway. Omit raw hex dumps, long file paths, repetitive stack frames, and markdown formatting. Output ONLY the natural spoken explanation with no preamble or bullet symbols."
+        };
+        const instruction = modeInstructions[mode] || modeInstructions.summary;
+        const userPrompt = `${instruction}\n\n---\nINPUT TEXT:\n${boundedInput}`;
+
+        let outputText = "";
+        let usedEngine = "";
+        const errors = [];
+
+        if (geminiKey) {
+          const textModels = ["gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
+          for (const gModel of textModels) {
+            const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${geminiKey}`;
+            try {
+              const gRes = await fetch(gUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: userPrompt }] }],
+                  generationConfig: { temperature: 0.25, maxOutputTokens: 4096 }
+                })
+              });
+              if (gRes.ok) {
+                const gData = await gRes.json();
+                const cand = (gData.candidates && gData.candidates[0]) || {};
+                const parts = (cand.content && cand.content.parts) || [];
+                const textOut = parts.map(p => p.text || "").join("").trim();
+                if (textOut) {
+                  outputText = textOut;
+                  usedEngine = gModel;
+                  break;
+                }
+                errors.push(`${gModel} empty response`);
+              } else {
+                errors.push(`${gModel} HTTP ${gRes.status}`);
+              }
+            } catch (e) {
+              errors.push(`${gModel} ${e.message}`);
+            }
+          }
+        }
+
+        if (!outputText && mistralKey) {
+          try {
+            const mRes = await fetch("https://api.mistral.ai/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${mistralKey}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                model: "mistral-small-latest",
+                messages: [
+                  { role: "system", content: instruction },
+                  { role: "user", content: boundedInput }
+                ],
+                temperature: 0.25,
+                max_tokens: 4096
+              })
+            });
+            if (mRes.ok) {
+              const mData = await mRes.json();
+              const content = mData.choices && mData.choices[0] && mData.choices[0].message && mData.choices[0].message.content;
+              if (typeof content === "string" && content.trim()) {
+                outputText = content.trim();
+                usedEngine = "mistral-small-latest";
+              } else {
+                errors.push("mistral-small-latest empty response");
+              }
+            } else {
+              errors.push(`mistral-small-latest HTTP ${mRes.status}`);
+            }
+          } catch (e) {
+            errors.push(`mistral-small-latest ${e.message}`);
+          }
+        }
+
+        if (!outputText) {
+          return jsonResponse({ detail: `Text transformation failed: ${errors.join("; ")}` }, 502);
+        }
+
+        return jsonResponse({
+          text: outputText,
+          mode: mode,
+          engine: usedEngine,
+          stats: {
+            chars: outputText.length,
+            words: outputText.split(/\s+/).filter(Boolean).length
+          }
+        });
+      } catch (err) {
+        return jsonResponse({ detail: `Text transformation failed: ${err.message}` }, 500);
       }
     }
 
@@ -903,6 +1063,12 @@ export default {
             post: {
               summary: "Align audio chunk with prompt for word timestamps",
               responses: { "200": { description: "Word timestamps array" } }
+            }
+          },
+          "/api/transform-text": {
+            post: {
+              summary: "Summarize, convert to spoken devlog, or clean pasted text for speech",
+              responses: { "200": { description: "Transformed speech-ready text" } }
             }
           },
           "/api/stt": {
@@ -1493,12 +1659,13 @@ export default {
       }
     }
 
-    // 7. POST /api/align (Groq Whisper Word Timestamp Alignment)
+    // 7. POST /api/align (Multi-Engine Word Timestamp Alignment: Deepgram Nova-2 + Groq Whisper failover)
     if (url.pathname === '/api/align' && request.method === 'POST') {
       try {
         const formData = await request.formData();
         const file = formData.get("file") || formData.get("audio");
-        const prompt = formData.get("prompt") || formData.get("text");
+        const rawPrompt = formData.get("prompt") || formData.get("text") || "";
+        const prompt = typeof rawPrompt === "string" ? rawPrompt.trim() : "";
 
         const formApiKey = formData.get("api_key");
         const clientKey = extractApiKey(request, { api_key: typeof formApiKey === "string" ? formApiKey : "" });
@@ -1506,51 +1673,138 @@ export default {
         if (!keyCheck.valid) return keyCheck.errorResponse;
 
         const customGroqHeader = request.headers.get("X-Groq-Key");
+        const formGroqKey = typeof formData.get("groq_key") === "string" ? formData.get("groq_key") : "";
+        const hasClientGroqKey = !!(cleanSecret(keyCheck.overrides.groqKey || customGroqHeader || formGroqKey));
         const groqKey = cleanSecret(
           keyCheck.overrides.groqKey ||
           customGroqHeader ||
-          (typeof formData.get("groq_key") === "string" ? formData.get("groq_key") : "") ||
+          formGroqKey ||
           env.GROQ_API_KEY ||
           ""
         );
+        const deepgramKey = cleanSecret(
+          keyCheck.overrides.deepgramKey ||
+          request.headers.get("X-Deepgram-Key") ||
+          (typeof formData.get("deepgram_key") === "string" ? formData.get("deepgram_key") : "") ||
+          env.DEEPGRAM_API_KEY ||
+          ""
+        );
 
-        if (!groqKey) {
-          return jsonResponse({ detail: "Groq API key required for alignment." }, 401);
+        if (!groqKey && !deepgramKey) {
+          return jsonResponse({ detail: "Deepgram or Groq API key required for word alignment." }, 401);
         }
 
         if (!file) {
           return jsonResponse({ detail: "No audio chunk provided." }, 400);
         }
 
-        const groqForm = new FormData();
-        groqForm.append("file", file);
-        groqForm.append("model", "whisper-large-v3-turbo");
-        groqForm.append("response_format", "verbose_json");
-        groqForm.append("timestamp_granularities[]", "word");
-        if (prompt) {
-          groqForm.append("prompt", prompt);
+        const audioBuf = await file.arrayBuffer();
+        if (!audioBuf || audioBuf.byteLength === 0) {
+          return jsonResponse({ detail: "Empty audio chunk provided." }, 400);
+        }
+        const head = new Uint8Array(audioBuf.slice(0, 4));
+        const isWav = head.length >= 4 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46;
+        const mimeType = isWav ? "audio/wav" : (file.type || "audio/mpeg");
+        const fileName = (file.name && typeof file.name === "string") ? file.name : (isWav ? "chunk.wav" : "chunk.mp3");
+
+        async function runDeepgramAlign() {
+          if (!deepgramKey) return { ok: false, status: 401, err: "Missing Deepgram key" };
+          const dgRes = await fetch(
+            "https://api.deepgram.com/v1/listen?model=nova-2&punctuate=true&smart_format=true&detect_language=true",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": `Token ${deepgramKey}`,
+                "Content-Type": mimeType
+              },
+              body: audioBuf
+            }
+          );
+          if (!dgRes.ok) {
+            const errText = await dgRes.text();
+            return { ok: false, status: dgRes.status, err: `Deepgram Align Error (${dgRes.status}): ${errText.slice(0, 240)}` };
+          }
+          const dgJson = await dgRes.json();
+          const ch = dgJson.results && dgJson.results.channels && dgJson.results.channels[0];
+          const alt = ch && ch.alternatives && ch.alternatives[0];
+          const rawWords = (alt && Array.isArray(alt.words)) ? alt.words : [];
+          if (!rawWords.length) {
+            return { ok: false, status: 502, err: "Deepgram returned no word timestamps" };
+          }
+          const words = rawWords.map(w => ({
+            word: String(w.punctuated_word || w.word || "").trim(),
+            start: Number(w.start) || 0,
+            end: Number(w.end) || 0
+          })).filter(w => w.word.length > 0);
+          return {
+            ok: true,
+            payload: {
+              text: ((alt && alt.transcript) || "").trim(),
+              duration: Number(dgJson.metadata && dgJson.metadata.duration) || (words.length ? words[words.length - 1].end : 0),
+              words,
+              segments: [],
+              engine: "deepgram-nova-2"
+            }
+          };
         }
 
-        const groqRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${groqKey}`
-          },
-          body: groqForm
-        });
-
-        if (!groqRes.ok) {
-          const errText = await groqRes.text();
-          return jsonResponse({ detail: `Groq Whisper Alignment Error (${groqRes.status}): ${errText}` }, groqRes.status);
+        async function runGroqAlign() {
+          if (!groqKey) return { ok: false, status: 401, err: "Missing Groq key" };
+          const groqForm = new FormData();
+          groqForm.append("file", new Blob([audioBuf], { type: mimeType }), fileName);
+          groqForm.append("model", "whisper-large-v3-turbo");
+          groqForm.append("response_format", "verbose_json");
+          groqForm.append("timestamp_granularities[]", "word");
+          if (prompt) {
+            // Whisper prompt is limited to 224 tokens (~800 chars)
+            groqForm.append("prompt", prompt.slice(0, 750));
+          }
+          const groqRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${groqKey}` },
+            body: groqForm
+          });
+          if (!groqRes.ok) {
+            const errText = await groqRes.text();
+            return { ok: false, status: groqRes.status, err: `Groq Whisper Alignment Error (${groqRes.status}): ${errText.slice(0, 240)}` };
+          }
+          const result = await groqRes.json();
+          const words = Array.isArray(result.words) ? result.words : [];
+          if (!words.length) {
+            return { ok: false, status: 502, err: "Groq Whisper returned no word timestamps" };
+          }
+          return {
+            ok: true,
+            payload: {
+              text: (result.text || "").trim(),
+              duration: Number(result.duration) || (words.length ? words[words.length - 1].end : 0),
+              words,
+              segments: result.segments || [],
+              engine: "groq-whisper"
+            }
+          };
         }
 
-        const result = await groqRes.json();
-        return jsonResponse({
-          text: result.text || "",
-          duration: result.duration || 0,
-          words: result.words || [],
-          segments: result.segments || []
-        });
+        // Prefer Deepgram Nova-2 by default (fast, high-concurrency, smart_format word timestamps);
+        // prefer Groq first only when caller explicitly supplied a custom Groq key.
+        // Always fall back to the other engine if primary fails or returns empty words (e.g. Arabic).
+        const hasArabic = /[\u0600-\u06FF]/.test(prompt);
+        const order = (hasClientGroqKey || hasArabic)
+          ? [runGroqAlign, runDeepgramAlign]
+          : [runDeepgramAlign, runGroqAlign];
+
+        const errs = [];
+        let lastStatus = 502;
+        for (const fn of order) {
+          const out = await fn();
+          if (out.ok) {
+            return jsonResponse(out.payload);
+          }
+          errs.push(out.err);
+          lastStatus = out.status || 502;
+        }
+
+        return jsonResponse({ detail: errs.join(" | ") }, lastStatus);
       } catch (e) {
         return jsonResponse({ detail: e.message }, 500);
       }

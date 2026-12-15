@@ -449,9 +449,19 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     textInput: document.getElementById('text-input'),
     btnPaste: document.getElementById('btn-paste'),
     btnScanImage: document.getElementById('btn-scan-image'),
+    btnAiBrief: document.getElementById('btn-ai-brief'),
     modalScreenshotScan: document.getElementById('modal-screenshot-scan'),
     btnCloseScreenshotModal: document.getElementById('btn-close-screenshot-modal'),
     btnCancelScreenshot: document.getElementById('btn-cancel-screenshot'),
+    tabScanImage: document.getElementById('tab-scan-image'),
+    tabScanText: document.getElementById('tab-scan-text'),
+    panelScanImage: document.getElementById('panel-scan-image'),
+    panelScanText: document.getElementById('panel-scan-text'),
+    scanTextInput: document.getElementById('scan-text-input'),
+    scanTextMeta: document.getElementById('scan-text-meta'),
+    btnScanPasteText: document.getElementById('btn-scan-paste-text'),
+    btnScanUseScript: document.getElementById('btn-scan-use-script'),
+    btnScanClearText: document.getElementById('btn-scan-clear-text'),
     screenshotDropzone: document.getElementById('screenshot-dropzone'),
     screenshotFileInput: document.getElementById('screenshot-file-input'),
     screenshotDropPrompt: document.getElementById('screenshot-drop-prompt'),
@@ -1333,14 +1343,97 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   }
 
 
-  // --- Multimodal Screenshot to Speech Engine ---
+  // --- Multimodal Screenshot OCR & Pasted Text Brief (Summary / Dev Log) Engine ---
   let activeScreenshotFile = null;
+  let activeScanSource = 'image'; // 'image' | 'text'
 
-  function openScreenshotModal(fileOrBlob = null) {
+  function getSelectedExtractMode() {
+    const selectedRadio = document.querySelector('input[name="extract-mode"]:checked');
+    return selectedRadio ? selectedRadio.value : 'clean';
+  }
+
+  function selectExtractMode(modeVal) {
+    document.querySelectorAll('#screenshot-mode-selector .mode-chip').forEach(chip => {
+      const m = chip.getAttribute('data-mode');
+      const isMatch = m === modeVal;
+      chip.classList.toggle('is-selected', isMatch);
+      const radio = chip.querySelector('input[type="radio"]');
+      if (radio) radio.checked = isMatch;
+    });
+    syncExtractCtaState();
+  }
+
+  function updateScanTextMeta() {
+    if (!el.scanTextInput || !el.scanTextMeta) return;
+    const raw = el.scanTextInput.value;
+    const trimmed = raw.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    el.scanTextMeta.textContent = `${words.toLocaleString()} words · ${raw.length.toLocaleString()} chars`;
+    syncExtractCtaState();
+  }
+
+  function syncExtractCtaState() {
+    const mode = getSelectedExtractMode();
+    const ready = activeScanSource === 'text'
+      ? !!(el.scanTextInput && el.scanTextInput.value.trim().length > 0)
+      : !!activeScreenshotFile;
+    if (el.btnExtractScreenshot) {
+      el.btnExtractScreenshot.disabled = !ready;
+    }
+    if (el.labelExtractBtn) {
+      if (activeScanSource === 'text') {
+        el.labelExtractBtn.textContent = mode === 'devlog'
+          ? 'Build Dev Log'
+          : (mode === 'summary' ? 'Summarize & Insert' : 'Clean & Insert');
+      } else {
+        el.labelExtractBtn.textContent = 'Extract & Insert';
+      }
+    }
+  }
+
+  function setScanModalSource(source) {
+    activeScanSource = source === 'text' ? 'text' : 'image';
+    const isText = activeScanSource === 'text';
+    if (el.tabScanImage) {
+      el.tabScanImage.classList.toggle('is-active', !isText);
+      el.tabScanImage.setAttribute('aria-selected', isText ? 'false' : 'true');
+    }
+    if (el.tabScanText) {
+      el.tabScanText.classList.toggle('is-active', isText);
+      el.tabScanText.setAttribute('aria-selected', isText ? 'true' : 'false');
+    }
+    if (el.panelScanImage) el.panelScanImage.classList.toggle('hidden', isText);
+    if (el.panelScanText) el.panelScanText.classList.toggle('hidden', !isText);
+    if (isText && getSelectedExtractMode() === 'clean' && !activeScreenshotFile) {
+      selectExtractMode('summary');
+    } else {
+      syncExtractCtaState();
+    }
+    if (isText && el.scanTextInput) {
+      updateScanTextMeta();
+      setTimeout(() => { try { el.scanTextInput.focus(); } catch (_) {} }, 50);
+    }
+  }
+
+  function openScreenshotModal(fileOrBlob = null, options = {}) {
     if (!el.modalScreenshotScan) return;
     el.modalScreenshotScan.classList.remove('hidden');
     if (fileOrBlob) {
+      setScanModalSource('image');
       handleImageSelection(fileOrBlob);
+      return;
+    }
+    const desiredSource = options.source || 'image';
+    if (options.mode) {
+      selectExtractMode(options.mode);
+    }
+    setScanModalSource(desiredSource);
+    if (desiredSource === 'text' && el.scanTextInput && !el.scanTextInput.value.trim()) {
+      const editorText = (el.textInput && el.textInput.value || '').trim();
+      if (editorText && !editorText.startsWith('In the quiet corners of deep space')) {
+        el.scanTextInput.value = editorText;
+        updateScanTextMeta();
+      }
     }
   }
 
@@ -1356,12 +1449,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (el.screenshotPreviewImg) el.screenshotPreviewImg.removeAttribute('src');
     if (el.screenshotPreviewWrap) el.screenshotPreviewWrap.classList.add('hidden');
     if (el.screenshotDropPrompt) el.screenshotDropPrompt.classList.remove('hidden');
+    if (el.scanTextInput) el.scanTextInput.value = '';
+    if (el.scanTextMeta) el.scanTextMeta.textContent = '0 words · 0 chars';
     if (el.btnExtractScreenshot) {
       el.btnExtractScreenshot.disabled = true;
       el.btnExtractScreenshot.removeAttribute('aria-busy');
     }
-    if (el.labelExtractBtn) el.labelExtractBtn.textContent = 'Extract & Insert';
     if (el.extractSpinnerIcon) el.extractSpinnerIcon.classList.remove('is-spinning');
+    syncExtractCtaState();
   }
 
   function handleImageSelection(file) {
@@ -1376,16 +1471,106 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       if (el.screenshotPreviewImg) el.screenshotPreviewImg.src = e.target.result;
       if (el.screenshotPreviewWrap) el.screenshotPreviewWrap.classList.remove('hidden');
       if (el.screenshotDropPrompt) el.screenshotDropPrompt.classList.add('hidden');
-      if (el.btnExtractScreenshot) el.btnExtractScreenshot.disabled = false;
+      syncExtractCtaState();
     };
     reader.readAsDataURL(file);
   }
 
-  async function performImageExtraction() {
-    if (!activeScreenshotFile) return;
+  async function readClipboardTextUniversal() {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Clipboard) {
+      try {
+        const res = await window.Capacitor.Plugins.Clipboard.read();
+        if (res && typeof res.value === 'string' && res.value.length > 0) {
+          return res.value;
+        }
+      } catch (capErr) {
+        console.warn('Native clipboard read fallback:', capErr);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) return txt;
+      } catch (webErr) {
+        console.warn('Web clipboard read fallback:', webErr);
+      }
+    }
+    return '';
+  }
 
-    const selectedRadio = document.querySelector('input[name="extract-mode"]:checked');
-    const mode = selectedRadio ? selectedRadio.value : 'clean';
+  async function performImageExtraction() {
+    const mode = getSelectedExtractMode();
+    const isTextMode = activeScanSource === 'text';
+
+    if (isTextMode) {
+      const rawText = (el.scanTextInput && el.scanTextInput.value || '').trim();
+      if (!rawText) {
+        showToast('Paste or enter some text first', 'error');
+        return;
+      }
+
+      if (el.btnExtractScreenshot) {
+        el.btnExtractScreenshot.disabled = true;
+        el.btnExtractScreenshot.setAttribute('aria-busy', 'true');
+      }
+      if (el.labelExtractBtn) {
+        el.labelExtractBtn.textContent = mode === 'devlog'
+          ? 'Building dev log...'
+          : (mode === 'summary' ? 'Summarizing...' : 'Cleaning text...');
+      }
+      if (el.extractSpinnerIcon) el.extractSpinnerIcon.classList.add('is-spinning');
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.customGeminiKey) headers['X-Gemini-Key'] = state.customGeminiKey;
+        if (state.customMistralKey) headers['X-Mistral-Key'] = state.customMistralKey;
+
+        const res = await fetch('/api/transform-text', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            text: rawText,
+            mode,
+            gemini_key: state.customGeminiKey || undefined,
+            mistral_key: state.customMistralKey || undefined
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: res.statusText }));
+          throw new Error(err.detail || 'Text transformation failed');
+        }
+
+        const data = await res.json();
+        const transformed = (data.text || '').trim();
+        if (!transformed) {
+          showToast('No output returned — try again', 'info', 2500);
+          return;
+        }
+
+        if (state.isSyncStageVisible) switchToEditor();
+        el.textInput.value = transformed;
+        updateCanvasMetrics();
+        saveScriptDraft();
+        el.textInput.dispatchEvent(new Event('input', { bubbles: true }));
+        closeScreenshotModal();
+        el.textInput.focus();
+
+        const wordCount = (data.stats && data.stats.words) || transformed.split(/\s+/).filter(Boolean).length;
+        const label = mode === 'devlog' ? 'Dev Log' : (mode === 'summary' ? 'Summary' : 'Cleaned text');
+        showToast(`${label} ready (${wordCount} words)`, 'success', 2800);
+      } catch (err) {
+        console.error('Text transform error:', err);
+        showToast(`Transform failed: ${err.message}`, 'error', 4200);
+      } finally {
+        if (el.btnExtractScreenshot) el.btnExtractScreenshot.removeAttribute('aria-busy');
+        if (el.extractSpinnerIcon) el.extractSpinnerIcon.classList.remove('is-spinning');
+        syncExtractCtaState();
+      }
+      return;
+    }
+
+    if (!activeScreenshotFile) return;
 
     if (el.btnExtractScreenshot) {
       el.btnExtractScreenshot.disabled = true;
@@ -1423,9 +1608,10 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         return;
       }
 
-      // Populate textarea, update metrics, dispatch input event
+      if (state.isSyncStageVisible) switchToEditor();
       el.textInput.value = extractedText;
       updateCanvasMetrics();
+      saveScriptDraft();
       el.textInput.dispatchEvent(new Event('input', { bubbles: true }));
       closeScreenshotModal();
       el.textInput.focus();
@@ -1437,18 +1623,64 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       console.error('Extraction error:', err);
       showToast(`Extraction failed: ${err.message}`, 'error', 4000);
     } finally {
-      if (el.btnExtractScreenshot) {
-        el.btnExtractScreenshot.disabled = !activeScreenshotFile;
-        el.btnExtractScreenshot.removeAttribute('aria-busy');
-      }
-      if (el.labelExtractBtn) el.labelExtractBtn.textContent = 'Extract & Insert';
+      if (el.btnExtractScreenshot) el.btnExtractScreenshot.removeAttribute('aria-busy');
       if (el.extractSpinnerIcon) el.extractSpinnerIcon.classList.remove('is-spinning');
+      syncExtractCtaState();
     }
   }
 
   function setupScreenshotEvents() {
     if (el.btnScanImage) {
-      el.btnScanImage.addEventListener('click', () => openScreenshotModal());
+      el.btnScanImage.addEventListener('click', () => openScreenshotModal(null, { source: 'image', mode: 'clean' }));
+    }
+    if (el.btnAiBrief) {
+      el.btnAiBrief.addEventListener('click', () => openScreenshotModal(null, { source: 'text', mode: 'summary' }));
+    }
+    if (el.tabScanImage) {
+      el.tabScanImage.addEventListener('click', () => setScanModalSource('image'));
+    }
+    if (el.tabScanText) {
+      el.tabScanText.addEventListener('click', () => setScanModalSource('text'));
+    }
+    if (el.scanTextInput) {
+      el.scanTextInput.addEventListener('input', updateScanTextMeta);
+    }
+    if (el.btnScanPasteText) {
+      el.btnScanPasteText.addEventListener('click', async () => {
+        const pasted = await readClipboardTextUniversal();
+        if (pasted && el.scanTextInput) {
+          el.scanTextInput.value = pasted;
+          updateScanTextMeta();
+          el.scanTextInput.focus();
+          showToast('Pasted from clipboard', 'info', 1600);
+        } else if (el.scanTextInput) {
+          el.scanTextInput.focus();
+          showToast('Tap inside the box and paste', 'info', 2200);
+        }
+      });
+    }
+    if (el.btnScanUseScript) {
+      el.btnScanUseScript.addEventListener('click', () => {
+        const current = (el.textInput && el.textInput.value || '').trim();
+        if (!current) {
+          showToast('Studio script editor is empty', 'info', 2000);
+          return;
+        }
+        if (el.scanTextInput) {
+          el.scanTextInput.value = current;
+          updateScanTextMeta();
+          showToast('Loaded text from Studio script', 'info', 1600);
+        }
+      });
+    }
+    if (el.btnScanClearText) {
+      el.btnScanClearText.addEventListener('click', () => {
+        if (el.scanTextInput) {
+          el.scanTextInput.value = '';
+          updateScanTextMeta();
+          el.scanTextInput.focus();
+        }
+      });
     }
     if (el.btnCloseScreenshotModal) {
       el.btnCloseScreenshotModal.addEventListener('click', () => closeScreenshotModal());
@@ -1460,7 +1692,12 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.btnRemoveScreenshot.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        resetScreenshotModal();
+        activeScreenshotFile = null;
+        if (el.screenshotFileInput) el.screenshotFileInput.value = '';
+        if (el.screenshotPreviewImg) el.screenshotPreviewImg.removeAttribute('src');
+        if (el.screenshotPreviewWrap) el.screenshotPreviewWrap.classList.add('hidden');
+        if (el.screenshotDropPrompt) el.screenshotDropPrompt.classList.remove('hidden');
+        syncExtractCtaState();
       });
     }
 
@@ -1502,19 +1739,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     // Mode chips selection
     document.querySelectorAll('#screenshot-mode-selector .mode-chip').forEach(chip => {
       chip.addEventListener('click', () => {
-        document.querySelectorAll('#screenshot-mode-selector .mode-chip').forEach(c => c.classList.remove('is-selected'));
-        chip.classList.add('is-selected');
-        const radio = chip.querySelector('input[type="radio"]');
-        if (radio) radio.checked = true;
+        const modeVal = chip.getAttribute('data-mode') || 'clean';
+        selectExtractMode(modeVal);
       });
     });
 
-    // Extract CTA
+    // Extract / Transform CTA
     if (el.btnExtractScreenshot) {
       el.btnExtractScreenshot.addEventListener('click', () => performImageExtraction());
     }
 
-    // Global Clipboard Image Paste: If user presses Ctrl+V with image, auto-open modal!
+    // Global Clipboard Image Paste: If user presses Ctrl+V with image, auto-open modal on Image tab
     window.addEventListener('paste', (e) => {
       if (!e.clipboardData || !e.clipboardData.items) return;
       for (const item of e.clipboardData.items) {
@@ -2332,6 +2567,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     if (state.audioElement) {
+      state.audioElement.defaultPlaybackRate = speedVal;
       state.audioElement.playbackRate = speedVal;
       state.audioElement.preservesPitch = true;
     }
@@ -3027,15 +3263,42 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       });
     }
 
-    // Continuous timeline ribbon scrubber
+    // Continuous timeline ribbon scrubber (click + touch/pointer drag)
     if (el.ribbonTrack) {
-      el.ribbonTrack.addEventListener('click', (e) => {
+      let ribbonDragging = false;
+      let lastRibbonPointerUp = 0;
+      const scrubRibbonAt = (clientX, commit) => {
         const total = state.continuousDuration || (state.audioElement ? state.audioElement.duration : 0);
         if (!total) return;
-
         const rect = el.ribbonTrack.getBoundingClientRect();
-        const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        seekTimeline(pos * total);
+        if (!rect.width) return;
+        const pos = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const target = pos * total;
+        updateRibbonPlayhead(target);
+        updateTimeDisplay(target, total);
+        if (commit) seekTimeline(target);
+      };
+      el.ribbonTrack.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        ribbonDragging = true;
+        try { el.ribbonTrack.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubRibbonAt(e.clientX, false);
+      });
+      el.ribbonTrack.addEventListener('pointermove', (e) => {
+        if (!ribbonDragging) return;
+        scrubRibbonAt(e.clientX, false);
+      });
+      el.ribbonTrack.addEventListener('pointerup', (e) => {
+        if (!ribbonDragging) return;
+        ribbonDragging = false;
+        lastRibbonPointerUp = Date.now();
+        try { el.ribbonTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+        scrubRibbonAt(e.clientX, true);
+      });
+      el.ribbonTrack.addEventListener('pointercancel', () => { ribbonDragging = false; });
+      el.ribbonTrack.addEventListener('click', (e) => {
+        if (Date.now() - lastRibbonPointerUp < 350) return;
+        scrubRibbonAt(e.clientX, true);
       });
     }
   }
@@ -3043,6 +3306,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   function seekTimeline(seekTime) {
     const audio = state.audioElement;
     if (!audio) return;
+    if (state.playbackQueue && Array.isArray(state.playbackQueue.chunks)) {
+      recomputeChunkOffsets();
+    }
     const total = state.continuousDuration || audio.duration || 0;
     if (!total) return;
     const clamped = Math.max(0, Math.min(seekTime, Math.max(0, total - 0.05)));
@@ -3058,17 +3324,25 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       state.wantsPlayback = true;
       const applyMasterSeek = () => {
         if (audio.src !== state.continuousMasterUrl) return;
-        try { audio.currentTime = clamped; } catch (_) {}
+        const liveTotal = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : total;
+        const target = Math.max(0, Math.min(clamped, Math.max(0, liveTotal - 0.05)));
+        try { audio.currentTime = target; } catch (_) {}
+        audio.defaultPlaybackRate = state.speed;
+        audio.playbackRate = state.speed;
+        audio.preservesPitch = true;
         playAudioSafe(audio, 'scrub');
         state.isPlaying = true;
         if (el.dockBtnPlay) el.dockBtnPlay.classList.add('playing');
+        setPlayPauseIcon(true);
         startSyncLoop();
-        updateRibbonPlayhead(clamped);
-        updateWordAndSentenceHighlight(clamped);
+        state.highlightClock = -1;
+        updateRibbonPlayhead(target);
+        updateWordAndSentenceHighlight(target);
         drawDockWaveform();
       };
       if (audio.src !== state.continuousMasterUrl) {
         state.currentUrl = state.continuousMasterUrl;
+        audio.defaultPlaybackRate = state.speed;
         audio.src = state.continuousMasterUrl;
         audio.playbackRate = state.speed;
         audio.preservesPitch = true;
@@ -3082,38 +3356,42 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     if (q && Array.isArray(q.chunks) && q.totalExpected > 0) {
-      recomputeChunkOffsets();
-      let targetIdx = 0;
-      let acc = 0;
+      let targetIdx = q.totalExpected - 1;
+      let segStart = 0;
+      let segDur = chunkDuration(targetIdx);
       for (let i = 0; i < q.totalExpected; i++) {
-        const c = q.chunks[i];
-        const dur = (c && typeof c.duration === 'number' && isFinite(c.duration)) ? c.duration : 0;
-        if (dur > 0 && clamped <= acc + dur) {
+        const startI = chunkOffset(i);
+        const durI = chunkDuration(i);
+        if (clamped <= startI + durI || i === q.totalExpected - 1) {
           targetIdx = i;
+          segStart = startI;
+          segDur = durI;
           break;
         }
-        acc += dur;
-        targetIdx = i;
       }
-      const local = Math.max(0, clamped - chunkOffset(targetIdx));
+      const local = Math.max(0, clamped - segStart);
+      const localRatio = segDur > 0 ? Math.max(0, Math.min(0.98, local / segDur)) : 0;
       q.isPlayingQueue = q.totalExpected > 1;
       q.finished = false;
       state.userPaused = false;
       state.wantsPlayback = true;
+      state.highlightClock = -1;
       updateRibbonPlayhead(clamped);
       updateWordAndSentenceHighlight(clamped);
       drawDockWaveform();
-      playQueueIndex(targetIdx, 'scrub', local);
+      playQueueIndex(targetIdx, 'scrub', local, localRatio);
       return;
     }
 
     // Single non-queue blob
     const applySingleSeek = () => {
       try { audio.currentTime = clamped; } catch (_) {}
+      audio.defaultPlaybackRate = state.speed;
       audio.playbackRate = state.speed;
       audio.preservesPitch = true;
       playAudioSafe(audio, 'scrub');
       drawDockWaveform();
+      state.highlightClock = -1;
       updateRibbonPlayhead(clamped);
       updateWordAndSentenceHighlight(clamped);
     };
@@ -3130,6 +3408,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (el.textareaStage) el.textareaStage.classList.add('hidden');
     if (el.interactiveStage) el.interactiveStage.classList.remove('hidden');
     if (el.labelReaderToggle) el.labelReaderToggle.textContent = 'Edit Prompt';
+    if (window.innerWidth <= 900 && window.scrollY > 40) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+    }
   }
 
   function switchToEditor() {
@@ -3152,6 +3433,38 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     return parts.map(p => p.trim()).filter(Boolean);
   }
 
+  function wordProsodyWeight(text) {
+    const raw = String(text || '');
+    const core = raw.replace(/[^\p{L}\p{N}]/gu, '');
+    let weight = Math.max(2, core.length || raw.length || 1);
+    if (/[.!?]["')\]]*$/.test(raw)) weight += 5.5;
+    else if (/[,;:—–-]["')\]]*$/.test(raw)) weight += 2.5;
+    return weight;
+  }
+
+  function fitSentenceWordsToDuration(sentenceObj, durationSec) {
+    if (!sentenceObj || !Array.isArray(sentenceObj.words) || !sentenceObj.words.length) return;
+    const dur = Math.max(0.05, Number(durationSec) || 0.5);
+    const words = sentenceObj.words;
+    let totalWeight = 0;
+    const weights = new Array(words.length);
+    for (let i = 0; i < words.length; i++) {
+      const w = wordProsodyWeight(words[i].text);
+      weights[i] = w;
+      totalWeight += w;
+    }
+    if (totalWeight <= 0) totalWeight = words.length;
+    let accW = 0;
+    for (let i = 0; i < words.length; i++) {
+      const startRatio = accW / totalWeight;
+      accW += weights[i];
+      const endRatio = accW / totalWeight;
+      words[i].localRatio = startRatio;
+      words[i].localStart = startRatio * dur;
+      words[i].localEnd = endRatio * dur;
+    }
+  }
+
   function renderInteractiveText(chunks) {
     if (!el.interactiveReadingBody) return;
     el.interactiveReadingBody.innerHTML = '';
@@ -3166,7 +3479,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     state.highlightClock = -1;
 
     const allWordsCount = chunks.reduce((acc, c) => acc + c.split(/\s+/).filter(Boolean).length, 0);
-    const estTotalSec = Math.max(2, (allWordsCount / 150) * 60 / state.speed);
+    // Timeline is always in 1.0x media seconds (never divided by state.speed, since playbackRate scales playback)
+    const defaultCharsPerSec = 13.5;
     const perWordMode = allWordsCount <= READER_WORD_MODE_LIMIT;
     state.readerPerWordMode = perWordMode;
 
@@ -3181,12 +3495,12 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       const words = chunkText.split(/\s+/).filter(Boolean);
       const sentenceWords = [];
-      const sEstDur = (words.length / Math.max(1, allWordsCount)) * estTotalSec;
+      const sEstDur = Math.max(0.5, chunkText.length / defaultCharsPerSec);
       const chunkFirstWordIdx = state.timelineWords.length;
       const wordFrag = document.createDocumentFragment();
 
       // Long scripts: one block per sentence, so the active highlight is a
-      // readable phrase instead of a 900-character wall of text.
+      // readable phrase instead of a wall of text.
       if (!perWordMode) {
         let cursor = 0;
         splitChunkIntoLines(chunkText).forEach((lineText) => {
@@ -3209,16 +3523,17 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       words.forEach((wText, wIdx) => {
         const wordId = 'w_' + sIdx + '_' + wIdx;
-        const wEstStart = cumulativeEstTime + (wIdx / words.length) * sEstDur;
-        const wEstEnd = cumulativeEstTime + ((wIdx + 1) / words.length) * sEstDur;
-
         const wordObj = {
           id: wordId,
           text: wText,
           sentenceIdx: sIdx,
           wordIdx: wIdx,
-          globalStart: parseFloat(wEstStart.toFixed(2)),
-          globalEnd: parseFloat(wEstEnd.toFixed(2)),
+          localRatio: words.length > 0 ? wIdx / words.length : 0,
+          localStart: 0,
+          localEnd: 0,
+          globalStart: 0,
+          globalEnd: 0,
+          aligned: false,
           element: null
         };
 
@@ -3238,18 +3553,31 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       if (perWordMode) sentenceDiv.appendChild(wordFrag);
 
-      cumulativeEstTime += sEstDur;
-      frag.appendChild(sentenceDiv);
-
-      state.timelineSentences.push({
+      const sentenceObj = {
         idx: sIdx,
         text: chunkText,
         words: sentenceWords,
         element: sentenceDiv,
-        globalStart: null,
-        globalEnd: null,
-        duration: null
-      });
+        aligned: false,
+        globalStart: cumulativeEstTime,
+        globalEnd: cumulativeEstTime + sEstDur,
+        duration: sEstDur
+      };
+      fitSentenceWordsToDuration(sentenceObj, sEstDur);
+      for (let i = 0; i < sentenceWords.length; i++) {
+        const w = sentenceWords[i];
+        w.globalStart = parseFloat((cumulativeEstTime + w.localStart).toFixed(2));
+        w.globalEnd = parseFloat((cumulativeEstTime + w.localEnd).toFixed(2));
+        if (w.element) {
+          w.element.setAttribute('data-start', w.globalStart);
+          w.element.setAttribute('data-end', w.globalEnd);
+          w.element.title = `▶ Jump to ${fmtTime(w.globalStart)}`;
+        }
+      }
+
+      cumulativeEstTime += sEstDur;
+      frag.appendChild(sentenceDiv);
+      state.timelineSentences.push(sentenceObj);
     });
 
     el.interactiveReadingBody.appendChild(frag);
@@ -3263,6 +3591,15 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           if (wordObj) handleWordClick(wordObj);
           return;
         }
+        const lineEl = e.target.closest('[data-line-idx]');
+        if (lineEl) {
+          const lIdx = parseInt(lineEl.getAttribute('data-line-idx'), 10);
+          const line = state.timelineLines && state.timelineLines[lIdx];
+          if (line && state.timelineWords && state.timelineWords[line.firstWordIdx]) {
+            handleWordClick(state.timelineWords[line.firstWordIdx]);
+            return;
+          }
+        }
         const sentEl = e.target.closest('.reader-sentence');
         if (sentEl) {
           const sIdx = parseInt(sentEl.getAttribute('data-sentence-idx'), 10);
@@ -3275,7 +3612,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     if (el.ribbonSegmentsBadge) {
-      const label = perWordMode ? 'Sentences' : 'Lines';
+      const label = perWordMode ? 'Segments' : 'Lines';
       el.ribbonSegmentsBadge.textContent = chunks.length + ' ' + (chunks.length === 1 ? label.slice(0, -1) : label) + ' Initialized';
     }
   }
@@ -3283,8 +3620,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
   // --- Click on Any Word on Screen to Seek Audio ---
   function handleWordClick(wordObj) {
     const audio = state.audioElement;
-    if (!audio) return;
+    if (!audio || !wordObj) return;
     const q = state.playbackQueue;
+    if (q && Array.isArray(q.chunks)) {
+      recomputeChunkOffsets();
+    }
     const seekTime = Math.max(0, (wordObj.globalStart || 0) + 0.02);
 
     // A complete merged master is the cleanest seek target.
@@ -3298,27 +3638,35 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       }
       state.userPaused = false;
       state.wantsPlayback = true;
-      // Use the master's own length, not audio.duration: a still-pending load of
-      // the previous segment can fire loadedmetadata after the src switch and
-      // clamp the seek to the old segment's end.
-      const masterDur = state.continuousDuration || (state.continuousMasterBlob ? 0 : audio.duration) || 0;
-      const clamped = Math.max(0, Math.min(seekTime, Math.max(0, masterDur - 0.05)));
       const seekMaster = () => {
         if (audio.src !== state.continuousMasterUrl) return; // stale media event
+        const masterDur = (isFinite(audio.duration) && audio.duration > 0)
+          ? audio.duration
+          : (state.continuousDuration || 0);
+        const clamped = masterDur > 0 ? Math.max(0, Math.min(seekTime, Math.max(0, masterDur - 0.05))) : seekTime;
         try { audio.currentTime = clamped; diag('SEEK', 'master -> ' + clamped.toFixed(2) + ' (now ' + audio.currentTime.toFixed(2) + ')'); }
         catch (err) { diag('SEEK', 'master failed: ' + (err && err.message)); }
+        audio.defaultPlaybackRate = state.speed;
+        audio.playbackRate = state.speed;
+        audio.preservesPitch = true;
         playAudioSafe(audio, 'word seek');
         state.isPlaying = true;
         if (el.dockBtnPlay) el.dockBtnPlay.classList.add('playing');
+        setPlayPauseIcon(true);
         startSyncLoop();
+        state.highlightClock = -1;
         updateWordAndSentenceHighlight(clamped);
         updateRibbonPlayhead(clamped);
         drawDockWaveform();
       };
       if (audio.src !== state.continuousMasterUrl) {
+        state.currentUrl = state.continuousMasterUrl;
+        audio.defaultPlaybackRate = state.speed;
         audio.src = state.continuousMasterUrl;
         audio.playbackRate = state.speed;
         audio.preservesPitch = true;
+        audio.addEventListener('loadedmetadata', seekMaster, { once: true });
+      } else if (audio.readyState < 1) {
         audio.addEventListener('loadedmetadata', seekMaster, { once: true });
       } else {
         seekMaster();
@@ -3327,13 +3675,12 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     if (q && Array.isArray(q.chunks) && q.totalExpected > 0) {
-      // Every rendered sentence is exactly one queue segment, so the clicked word
-      // already names the segment to fetch. Walking durations instead used to fall
-      // through to segment 0 (unbuffered segments have no duration yet), which
-      // turned "jump ahead" into silence at the very start.
       let targetIdx = typeof wordObj.sentenceIdx === 'number' ? wordObj.sentenceIdx : 0;
       targetIdx = Math.max(0, Math.min(targetIdx, q.totalExpected - 1));
-      let local = seekTime - chunkOffset(targetIdx);
+      const c = q.chunks[targetIdx];
+      const hasRealChunk = !!(c && typeof c.duration === 'number' && isFinite(c.duration) && c.duration > 0 && !c.skipped);
+      const localRatio = typeof wordObj.localRatio === 'number' ? Math.max(0, Math.min(0.98, wordObj.localRatio)) : 0;
+      let local = typeof wordObj.localStart === 'number' ? Math.max(0, wordObj.localStart) : Math.max(0, seekTime - chunkOffset(targetIdx));
       if (!isFinite(local) || local < 0) local = 0;
 
       q.isPlayingQueue = q.totalExpected > 1;
@@ -3343,11 +3690,14 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       state.userPaused = false;
       state.wantsPlayback = true;
 
+      state.highlightClock = -1;
       updateWordAndSentenceHighlight(seekTime);
       updateRibbonPlayhead(seekTime);
       drawDockWaveform();
 
-      playQueueIndex(targetIdx, 'word seek', local);
+      // If this chunk is not yet fetched, pass localRatio so once its real duration arrives
+      // we seek proportionally to the clicked word instead of an old estimate.
+      playQueueIndex(targetIdx, 'word seek', hasRealChunk ? local : -1, localRatio);
       return;
     }
 
@@ -3358,13 +3708,234 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
     state.isPlaying = true;
     if (el.dockBtnPlay) el.dockBtnPlay.classList.add('playing');
+    setPlayPauseIcon(true);
     startSyncLoop();
+    state.highlightClock = -1;
     updateWordAndSentenceHighlight(seekTime);
     updateRibbonPlayhead(seekTime);
     drawDockWaveform();
   }
 
-  // --- Parallel Groq Whisper Word-Level Alignment (Track B) ---
+  // --- Word Alignment Utilities (Banded Needleman-Wunsch DP + Multi-Engine ASR) ---
+  function cleanAlignToken(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}\p{N}]/gu, '');
+  }
+
+  const ALIGN_EQUIV = {
+    dr: 'doctor', doctor: 'dr',
+    mr: 'mister', mister: 'mr',
+    mrs: 'missus', missus: 'mrs',
+    ms: 'miss',
+    st: 'saint',
+    vs: 'versus', versus: 'vs',
+    etc: 'etcetera',
+    ok: 'okay', okay: 'ok',
+    tv: 'television'
+  };
+
+  function levenshteinSmall(a, b) {
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > 4) return 99;
+    let prev = new Uint8Array(lb + 1);
+    let curr = new Uint8Array(lb + 1);
+    for (let j = 0; j <= lb; j++) prev[j] = j;
+    for (let i = 1; i <= la; i++) {
+      curr[0] = i;
+      const ca = a.charCodeAt(i - 1);
+      for (let j = 1; j <= lb; j++) {
+        const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+        const del = prev[j] + 1;
+        const ins = curr[j - 1] + 1;
+        const sub = prev[j - 1] + cost;
+        curr[j] = del < ins ? (del < sub ? del : sub) : (ins < sub ? ins : sub);
+      }
+      const tmp = prev; prev = curr; curr = tmp;
+    }
+    return prev[lb];
+  }
+
+  function tokenAlignSimilarity(domClean, asrClean) {
+    if (!domClean || !asrClean) return 0;
+    if (domClean === asrClean) return 1.0;
+    if (ALIGN_EQUIV[domClean] === asrClean) return 0.95;
+    const minLen = Math.min(domClean.length, asrClean.length);
+    const maxLen = Math.max(domClean.length, asrClean.length);
+    if (minLen >= 4 && (domClean.startsWith(asrClean) || asrClean.startsWith(domClean)) && (minLen / maxLen) >= 0.7) {
+      return 0.85;
+    }
+    if (minLen >= 3 && maxLen - minLen <= 3) {
+      const dist = levenshteinSmall(domClean, asrClean);
+      const sim = 1 - dist / maxLen;
+      if (sim >= 0.68) return sim;
+    }
+    return 0;
+  }
+
+  // Monotonic DP alignment maps DOM words to ASR words without cumulative drift
+  // even when numbers/abbreviations expand (e.g. "3,500" -> "three thousand five hundred").
+  function alignDomWordsWithAsr(domWords, rawAsrWords, actualDuration) {
+    const M = domWords.length;
+    if (!M || !Array.isArray(rawAsrWords) || !rawAsrWords.length) return false;
+
+    const asr = [];
+    for (let j = 0; j < rawAsrWords.length; j++) {
+      const item = rawAsrWords[j];
+      const text = String(item && (item.word || item.punctuated_word) || '').trim();
+      const st = Number(item && item.start);
+      const en = Number(item && item.end);
+      if (!text || !isFinite(st) || !isFinite(en)) continue;
+      asr.push({
+        clean: cleanAlignToken(text),
+        start: Math.max(0, st),
+        end: Math.max(Math.max(0, st), en)
+      });
+    }
+    const K = asr.length;
+    if (!K) return false;
+
+    // Normalize ASR timestamps cleanly inside [0, dur]
+    const asrMaxEnd = asr[K - 1].end || 0;
+    const dur = (typeof actualDuration === 'number' && isFinite(actualDuration) && actualDuration > 0.05)
+      ? actualDuration
+      : Math.max(0.5, asrMaxEnd);
+    const scale = (asrMaxEnd > dur * 1.03 && asrMaxEnd > 0) ? (dur / asrMaxEnd) : 1.0;
+    for (let j = 0; j < K; j++) {
+      asr[j].start = Math.min(dur, asr[j].start * scale);
+      asr[j].end = Math.min(dur, Math.max(asr[j].start, asr[j].end * scale));
+    }
+
+    const domClean = domWords.map(w => cleanAlignToken(w.text));
+    const cols = K + 1;
+    const dp = new Float32Array((M + 1) * cols);
+    const bt = new Uint8Array((M + 1) * cols); // 1=diag, 2=up(skip dom), 3=left(skip asr)
+    const GAP_DOM = -0.85;
+    const GAP_ASR = -0.35;
+
+    for (let i = 1; i <= M; i++) {
+      dp[i * cols] = i * GAP_DOM;
+      bt[i * cols] = 2;
+    }
+    for (let j = 1; j <= K; j++) {
+      dp[j] = j * GAP_ASR;
+      bt[j] = 3;
+    }
+
+    for (let i = 1; i <= M; i++) {
+      const dc = domClean[i - 1];
+      const row = i * cols;
+      const prevRow = (i - 1) * cols;
+      for (let j = 1; j <= K; j++) {
+        const sim = tokenAlignSimilarity(dc, asr[j - 1].clean);
+        const matchScore = sim > 0 ? (sim * 4.0) : -1.8;
+        const sDiag = dp[prevRow + (j - 1)] + matchScore;
+        const sUp = dp[prevRow + j] + GAP_DOM;
+        const sLeft = dp[row + (j - 1)] + GAP_ASR;
+
+        if (sDiag >= sUp && sDiag >= sLeft) {
+          dp[row + j] = sDiag;
+          bt[row + j] = 1;
+        } else if (sLeft >= sUp) {
+          dp[row + j] = sLeft;
+          bt[row + j] = 3;
+        } else {
+          dp[row + j] = sUp;
+          bt[row + j] = 2;
+        }
+      }
+    }
+
+    const matchedAsr = new Int32Array(M);
+    matchedAsr.fill(-1);
+    let i = M;
+    let j = K;
+    let matchCount = 0;
+    while (i > 0 && j > 0) {
+      const dir = bt[i * cols + j];
+      if (dir === 1) {
+        const sim = tokenAlignSimilarity(domClean[i - 1], asr[j - 1].clean);
+        if (sim > 0) {
+          matchedAsr[i - 1] = j - 1;
+          matchCount++;
+        }
+        i--;
+        j--;
+      } else if (dir === 3) {
+        j--;
+      } else {
+        i--;
+      }
+    }
+
+    // Reject completely mismatched / hallucinated ASR outputs
+    if (M >= 6 && matchCount < Math.max(2, Math.floor(M * 0.22))) {
+      return false;
+    }
+
+    const starts = new Float64Array(M);
+    const ends = new Float64Array(M);
+    const anchored = new Uint8Array(M);
+    for (let idx = 0; idx < M; idx++) {
+      const aj = matchedAsr[idx];
+      if (aj >= 0) {
+        starts[idx] = asr[aj].start;
+        ends[idx] = Math.max(asr[aj].start + 0.02, asr[aj].end);
+        anchored[idx] = 1;
+      }
+    }
+
+    // Interpolate every contiguous run of unmatched DOM tokens across the gap
+    // between its neighboring matched anchors using prosody weights.
+    let cursor = 0;
+    while (cursor < M) {
+      if (anchored[cursor]) {
+        cursor++;
+        continue;
+      }
+      const runStart = cursor;
+      while (cursor < M && !anchored[cursor]) cursor++;
+      const runEnd = cursor - 1;
+
+      const boundStart = runStart > 0 ? ends[runStart - 1] : 0;
+      const boundEnd = runEnd + 1 < M ? Math.max(boundStart, starts[runEnd + 1]) : Math.max(boundStart, dur);
+      const span = Math.max(0.02, boundEnd - boundStart);
+
+      let totalW = 0;
+      const ws = [];
+      for (let k = runStart; k <= runEnd; k++) {
+        const wt = wordProsodyWeight(domWords[k].text);
+        ws.push(wt);
+        totalW += wt;
+      }
+      let accW = 0;
+      for (let k = runStart; k <= runEnd; k++) {
+        const r0 = accW / totalW;
+        accW += ws[k - runStart];
+        const r1 = accW / totalW;
+        starts[k] = boundStart + r0 * span;
+        ends[k] = boundStart + r1 * span;
+      }
+    }
+
+    // Final strict monotonicity & bounds enforcement
+    let prevStart = 0;
+    for (let idx = 0; idx < M; idx++) {
+      const s = Math.max(prevStart, Math.min(dur, starts[idx]));
+      const e = Math.max(s, Math.min(dur, ends[idx]));
+      prevStart = s;
+      domWords[idx].localStart = s;
+      domWords[idx].localEnd = e;
+      domWords[idx].localRatio = dur > 0 ? Math.max(0, Math.min(0.99, s / dur)) : 0;
+      domWords[idx].aligned = true;
+    }
+    return true;
+  }
+
+  // --- Parallel Word-Level Alignment (Deepgram Nova-2 / Groq Whisper Track B) ---
   async function alignChunkWithWhisper(chunkBlob, groundTruthText, globalOffset, sentenceIdx, signal) {
     try {
       if (signal && signal.aborted) return;
@@ -3377,11 +3948,19 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       if (state.customGroqKey) {
         fd.append('groq_key', state.customGroqKey);
       }
+      if (state.customDeepgramKey) {
+        fd.append('deepgram_key', state.customDeepgramKey);
+      }
+
+      const headers = {};
+      if (state.customGroqKey) headers['X-Groq-Key'] = state.customGroqKey;
+      if (state.customDeepgramKey) headers['X-Deepgram-Key'] = state.customDeepgramKey;
 
       let res;
       try {
         res = await fetch('/api/align', {
           method: 'POST',
+          headers,
           body: fd,
           signal
         });
@@ -3390,7 +3969,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         if (state.customGroqKey) {
           const directFd = new FormData();
           directFd.append('file', chunkBlob, `chunk.${ext}`);
-          directFd.append('prompt', groundTruthText);
+          directFd.append('prompt', groundTruthText.slice(0, 750));
           directFd.append('model', 'whisper-large-v3-turbo');
           directFd.append('response_format', 'verbose_json');
           directFd.append('timestamp_granularities[]', 'word');
@@ -3407,86 +3986,47 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       if (signal && signal.aborted) return;
       if (!res || !res.ok) {
-        console.warn('Alignment response non-ok, preserving estimated timing');
+        diag('ALIGN', '#' + sentenceIdx + ' non-ok HTTP ' + (res ? res.status : 'err') + ' (using duration-fitted timing)');
         return;
       }
 
       const data = await res.json();
-      const whisperWords = data.words || [];
-      if (whisperWords.length === 0) return;
+      const asrWords = data.words || [];
+      if (asrWords.length === 0) return;
 
       const sentenceObj = state.timelineSentences[sentenceIdx];
       if (!sentenceObj) return;
 
-      const domWords = sentenceObj.words;
-      const segDuration = data.duration || 3.0;
-      const curOffset = chunkOffset(sentenceIdx);
+      const qChunk = state.playbackQueue && state.playbackQueue.chunks ? state.playbackQueue.chunks[sentenceIdx] : null;
+      const actualDur = (qChunk && typeof qChunk.duration === 'number' && isFinite(qChunk.duration) && qChunk.duration > 0)
+        ? qChunk.duration
+        : (Number(data.duration) || sentenceObj.duration || 3.0);
 
-      // Smart alignment: map DOM tokens to Whisper tokens using normalized substring/sequence matching
-      function cleanToken(str) {
-        return (str || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-      }
-
-      let whIdx = 0;
-      for (let i = 0; i < domWords.length; i++) {
-        const wObj = domWords[i];
-        const domClean = cleanToken(wObj.text);
-
-        // Lookahead up to 4 tokens to find matching Whisper token
-        let matchedWhisperIdx = -1;
-        for (let j = whIdx; j < Math.min(whisperWords.length, whIdx + 4); j++) {
-          const whClean = cleanToken(whisperWords[j].word);
-          if (whClean && domClean && (whClean === domClean || domClean.includes(whClean) || whClean.includes(domClean))) {
-            matchedWhisperIdx = j;
-            break;
-          }
-        }
-
-        let localStart;
-        let localEnd;
-        if (matchedWhisperIdx !== -1) {
-          const item = whisperWords[matchedWhisperIdx];
-          localStart = item.start;
-          localEnd = item.end;
-          whIdx = matchedWhisperIdx + 1;
-        } else if (whIdx < whisperWords.length) {
-          const item = whisperWords[whIdx];
-          localStart = item.start;
-          localEnd = item.end;
-          whIdx++;
-        } else {
-          const prevEnd = i > 0 ? domWords[i - 1].localEnd : 0;
-          const step = Math.max(0.05, (segDuration - prevEnd) / Math.max(1, domWords.length - i));
-          localStart = prevEnd;
-          localEnd = Math.min(segDuration, prevEnd + step);
-        }
-
-        wObj.localStart = localStart;
-        wObj.localEnd = localEnd;
-        wObj.aligned = true;
-        wObj.globalStart = parseFloat((curOffset + localStart).toFixed(2));
-        wObj.globalEnd = parseFloat((curOffset + localEnd).toFixed(2));
-
-        if (wObj.element) {
-          wObj.element.setAttribute('data-start', wObj.globalStart);
-          wObj.element.setAttribute('data-end', wObj.globalEnd);
-          wObj.element.classList.remove('pending-alignment');
-          wObj.element.title = `▶ Jump to ${fmtTime(wObj.globalStart)}`;
-        }
+      const ok = alignDomWordsWithAsr(sentenceObj.words, asrWords, actualDur);
+      if (!ok) {
+        diag('ALIGN', '#' + sentenceIdx + ' low match ratio — keeping duration-fitted timing');
+        return;
       }
 
       sentenceObj.aligned = true;
-      sentenceObj.globalStart = curOffset;
-      sentenceObj.globalEnd = curOffset + segDuration;
-      sentenceObj.duration = segDuration;
+      sentenceObj.duration = actualDur;
+      for (let i = 0; i < sentenceObj.words.length; i++) {
+        const w = sentenceObj.words[i];
+        if (w.element) w.element.classList.remove('pending-alignment');
+      }
+
+      // Recompute global offsets immediately so timeline stays strictly monotonic
+      recomputeChunkOffsets();
 
       if (el.interactiveStatusLabel) {
-        const alignedCount = state.timelineWords.filter(w => w.aligned || (w.element && !w.element.classList.contains('pending-alignment'))).length;
-        el.interactiveStatusLabel.textContent = `Groq Whisper Sync Active (${alignedCount} words aligned)`;
+        const alignedCount = state.timelineWords.filter(w => w.aligned).length;
+        const engineLabel = data.engine === 'deepgram-nova-2' ? 'Nova-2' : 'Whisper';
+        el.interactiveStatusLabel.textContent = `${engineLabel} Sync Active (${alignedCount} words aligned)`;
       }
 
     } catch (err) {
-      console.warn('Whisper alignment error:', err);
+      if (err && err.name === 'AbortError') return;
+      console.warn('Word alignment note:', err && err.message);
     }
   }
 
@@ -3782,7 +4322,207 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     return pcm && pcm.byteLength ? { fmt, pcm } : null;
   }
 
-  // Combine multiple audio chunks (WAV PCM or MP3) into one continuous blob
+  // Pure-JS MPEG Layer III frame parser: strips ID3v2/ID3v1/Xing/Info/VBRI
+  // metadata frames so concatenated MP3 blobs never leave Chunk 0's Xing header
+  // (which tells Chromium the file is 2.5s long and scrambles seeking!).
+  const MP3_BR_V1L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+  const MP3_BR_V2L3 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+  const MP3_SR_TABLE = {
+    3: [44100, 48000, 32000], // MPEG 1
+    2: [22050, 24000, 16000], // MPEG 2
+    0: [11025, 12000, 8000]   // MPEG 2.5
+  };
+
+  function parseMp3Frames(ab) {
+    const bytes = new Uint8Array(ab);
+    const len = bytes.byteLength;
+    if (len < 16) return null;
+
+    let off = 0;
+    // Strip leading ID3v2 tag(s)
+    while (off + 10 <= len && bytes[off] === 0x49 && bytes[off + 1] === 0x44 && bytes[off + 2] === 0x33) {
+      const flags = bytes[off + 5];
+      const tagSize = ((bytes[off + 6] & 0x7F) << 21) | ((bytes[off + 7] & 0x7F) << 14) |
+                      ((bytes[off + 8] & 0x7F) << 7) | (bytes[off + 9] & 0x7F);
+      off += 10 + tagSize + ((flags & 0x10) ? 10 : 0);
+    }
+
+    // Strip trailing ID3v1 tag
+    let end = len;
+    if (end - off >= 128 && bytes[end - 128] === 0x54 && bytes[end - 127] === 0x41 && bytes[end - 126] === 0x47) {
+      end -= 128;
+    }
+
+    const frames = [];
+    let firstMeta = null;
+    let totalBytes = 0;
+    let minBr = Infinity;
+    let maxBr = 0;
+
+    while (off + 4 <= end) {
+      if (bytes[off] !== 0xFF || (bytes[off + 1] & 0xE0) !== 0xE0) {
+        off++;
+        continue;
+      }
+      const b1 = bytes[off + 1];
+      const b2 = bytes[off + 2];
+      const b3 = bytes[off + 3];
+      const versionBits = (b1 >> 3) & 0x03;
+      const layerBits = (b1 >> 1) & 0x03;
+      const hasCrc = (b1 & 0x01) === 0;
+      const brIdx = (b2 >> 4) & 0x0F;
+      const srIdx = (b2 >> 2) & 0x03;
+      const padding = (b2 >> 1) & 0x01;
+      const channelMode = (b3 >> 6) & 0x03;
+
+      if (versionBits === 1 || layerBits !== 1 || brIdx === 0 || brIdx === 15 || srIdx === 3) {
+        off++;
+        continue;
+      }
+      const srList = MP3_SR_TABLE[versionBits];
+      if (!srList) { off++; continue; }
+      const sampleRate = srList[srIdx];
+      const bitrate = (versionBits === 3 ? MP3_BR_V1L3[brIdx] : MP3_BR_V2L3[brIdx]) * 1000;
+      const spf = versionBits === 3 ? 1152 : 576;
+      const frameLen = Math.floor(((spf / 8) * bitrate) / sampleRate) + padding;
+      if (frameLen < 16 || off + frameLen > end) {
+        if (off + frameLen > end) break;
+        off++;
+        continue;
+      }
+
+      // Skip Xing / Info / VBRI header frames so each chunk contributes pure audio only
+      const sideInfoSize = versionBits === 3
+        ? (channelMode === 3 ? 17 : 32)
+        : (channelMode === 3 ? 9 : 17);
+      const xPos = off + 4 + (hasCrc ? 2 : 0) + sideInfoSize;
+      let isMetaFrame = false;
+      if (xPos + 4 <= off + frameLen) {
+        const tag = String.fromCharCode(bytes[xPos], bytes[xPos + 1], bytes[xPos + 2], bytes[xPos + 3]);
+        if (tag === 'Xing' || tag === 'Info') isMetaFrame = true;
+      }
+      if (!isMetaFrame && off + 40 <= off + frameLen) {
+        const vTag = String.fromCharCode(bytes[off + 36], bytes[off + 37], bytes[off + 38], bytes[off + 39]);
+        if (vTag === 'VBRI') isMetaFrame = true;
+      }
+
+      if (!isMetaFrame) {
+        if (!firstMeta) {
+          firstMeta = { versionBits, srIdx, sampleRate, channelMode, spf, sideInfoSize };
+        }
+        if (bitrate < minBr) minBr = bitrate;
+        if (bitrate > maxBr) maxBr = bitrate;
+        frames.push({ start: off, length: frameLen });
+        totalBytes += frameLen;
+      }
+      off += frameLen;
+    }
+
+    if (!frames.length || !firstMeta) return null;
+    return {
+      bytes,
+      frames,
+      totalBytes,
+      minBr,
+      maxBr,
+      duration: (frames.length * firstMeta.spf) / firstMeta.sampleRate,
+      ...firstMeta
+    };
+  }
+
+  async function combineMp3Blobs(blobs, mimeType) {
+    try {
+      const buffers = await Promise.all(blobs.map(b => b.arrayBuffer()));
+      const parsed = buffers.map(parseMp3Frames);
+      if (parsed.some(p => !p)) {
+        // Non-MP3 compressed format (e.g. Opus/OGG) — fall back to raw concat
+        return new Blob(blobs, { type: mimeType || 'audio/mpeg' });
+      }
+      const p0 = parsed[0];
+      const sameStream = parsed.every(p => p.versionBits === p0.versionBits && p.srIdx === p0.srIdx);
+      if (!sameStream) return null;
+
+      let totalFrames = 0;
+      let totalAudioBytes = 0;
+      let minBr = Infinity;
+      let maxBr = 0;
+      for (let i = 0; i < parsed.length; i++) {
+        totalFrames += parsed[i].frames.length;
+        totalAudioBytes += parsed[i].totalBytes;
+        if (parsed[i].minBr < minBr) minBr = parsed[i].minBr;
+        if (parsed[i].maxBr > maxBr) maxBr = parsed[i].maxBr;
+      }
+      if (!totalFrames || !totalAudioBytes) return null;
+
+      // Build one clean Xing (VBR) or Info (CBR) header frame with exact totalFrames,
+      // totalBytes, and 100-entry byte-offset TOC so seeking is exact in Chromium/Android.
+      const isVbr = maxBr > minBr;
+      const xingBrIdx = p0.versionBits === 3 ? 9 : 8; // 128 kbps MPEG1 or 64 kbps MPEG2/2.5
+      const xingBitrate = (p0.versionBits === 3 ? MP3_BR_V1L3[xingBrIdx] : MP3_BR_V2L3[xingBrIdx]) * 1000;
+      const xingFrameLen = Math.floor(((p0.spf / 8) * xingBitrate) / p0.sampleRate);
+      const xingFrame = new Uint8Array(xingFrameLen);
+      xingFrame[0] = 0xFF;
+      xingFrame[1] = 0xE0 | (p0.versionBits << 3) | (1 << 1) | 1; // Layer III, no CRC
+      xingFrame[2] = (xingBrIdx << 4) | (p0.srIdx << 2);
+      xingFrame[3] = (p0.channelMode << 6);
+
+      const totalFileBytes = xingFrameLen + totalAudioBytes;
+      const frameOffsets = new Uint32Array(totalFrames);
+      const parts = [xingFrame];
+      let runningByte = xingFrameLen;
+      let fIdx = 0;
+
+      for (let i = 0; i < parsed.length; i++) {
+        const p = parsed[i];
+        // Pack each chunk's pure audio frames contiguously
+        let contiguous = true;
+        for (let k = 1; k < p.frames.length; k++) {
+          if (p.frames[k].start !== p.frames[k - 1].start + p.frames[k - 1].length) {
+            contiguous = false;
+            break;
+          }
+        }
+        for (let k = 0; k < p.frames.length; k++) {
+          frameOffsets[fIdx++] = runningByte;
+          runningByte += p.frames[k].length;
+        }
+        if (contiguous) {
+          parts.push(p.bytes.subarray(p.frames[0].start, p.frames[0].start + p.totalBytes));
+        } else {
+          const chunkOut = new Uint8Array(p.totalBytes);
+          let pos = 0;
+          for (let k = 0; k < p.frames.length; k++) {
+            const f = p.frames[k];
+            chunkOut.set(p.bytes.subarray(f.start, f.start + f.length), pos);
+            pos += f.length;
+          }
+          parts.push(chunkOut);
+        }
+      }
+
+      const tagPos = 4 + p0.sideInfoSize;
+      if (tagPos + 116 <= xingFrameLen) {
+        const xTag = isVbr ? 'Xing' : 'Info';
+        for (let i = 0; i < 4; i++) xingFrame[tagPos + i] = xTag.charCodeAt(i);
+        const dv = new DataView(xingFrame.buffer);
+        dv.setUint32(tagPos + 4, 0x00000007, false); // FRAMES | BYTES | TOC
+        dv.setUint32(tagPos + 8, totalFrames, false);
+        dv.setUint32(tagPos + 12, totalFileBytes, false);
+        for (let pct = 0; pct < 100; pct++) {
+          const targetFrame = Math.min(totalFrames - 1, Math.floor((pct / 100) * totalFrames));
+          const bytePos = frameOffsets[targetFrame];
+          xingFrame[tagPos + 16 + pct] = Math.min(255, Math.floor((bytePos / totalFileBytes) * 256));
+        }
+      }
+
+      return new Blob(parts, { type: 'audio/mpeg' });
+    } catch (e) {
+      console.warn('MP3 clean merge error:', e);
+      return null;
+    }
+  }
+
+  // Combine multiple audio chunks (WAV PCM or MP3) into one continuous, cleanly seekable blob
   async function combineAudioBlobs(blobs) {
     if (!blobs || blobs.length === 0) return null;
     if (blobs.length === 1) return blobs[0];
@@ -3791,7 +4531,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     const isWav = (firstBlob.type && firstBlob.type.includes('wav')) || (firstBlob.type && firstBlob.type.includes('pcm'));
 
     if (!isWav) {
-      return new Blob(blobs, { type: firstBlob.type || 'audio/mpeg' });
+      return combineMp3Blobs(blobs, firstBlob.type || 'audio/mpeg');
     }
 
     try {
@@ -3850,20 +4590,69 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     return state.audioContext;
   }
 
-  async function decodeAudioBlob(blob) {
-    try {
-      const ctx = getOrCreateAudioContext();
-      if (!ctx) return { duration: 3.0, buffer: null };
-      const ab = await blob.arrayBuffer();
-      const audioBuffer = await ctx.decodeAudioData(ab.slice(0));
-      return {
-        duration: audioBuffer.duration,
-        buffer: audioBuffer
-      };
-    } catch (e) {
-      console.warn('decodeAudioBlob error, fallback duration:', e);
-      return { duration: 3.0, buffer: null };
+  function computeDurationFromAudioBufferBytes(ab, mimeType) {
+    if (!ab || ab.byteLength < 16) return 0;
+    const wav = parseWavChunks(ab);
+    if (wav && wav.fmt && wav.pcm) {
+      const byteRate = wav.fmt.byteRate || (wav.fmt.sampleRate * wav.fmt.channels * Math.max(1, wav.fmt.bitsPerSample / 8));
+      if (byteRate > 0) return wav.pcm.byteLength / byteRate;
     }
+    const mp3 = parseMp3Frames(ab);
+    if (mp3 && mp3.duration > 0) return mp3.duration;
+    return 0;
+  }
+
+  function probeAudioElementDuration(blob) {
+    return new Promise((resolve) => {
+      try {
+        const tmpUrl = URL.createObjectURL(blob);
+        const tmp = new Audio();
+        tmp.preload = 'metadata';
+        let settled = false;
+        const finish = (dur) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { tmp.removeAttribute('src'); tmp.load(); } catch (_) {}
+          try { URL.revokeObjectURL(tmpUrl); } catch (_) {}
+          resolve(isFinite(dur) && dur > 0 ? dur : 0);
+        };
+        const timer = setTimeout(() => finish(0), 3500);
+        tmp.addEventListener('loadedmetadata', () => finish(tmp.duration), { once: true });
+        tmp.addEventListener('error', () => finish(0), { once: true });
+        tmp.src = tmpUrl;
+      } catch (_) {
+        resolve(0);
+      }
+    });
+  }
+
+  async function decodeAudioBlob(blob, fallbackTextLen = 0) {
+    let ab = null;
+    try {
+      ab = await blob.arrayBuffer();
+      const ctx = getOrCreateAudioContext();
+      if (ctx) {
+        const audioBuffer = await ctx.decodeAudioData(ab.slice(0));
+        if (audioBuffer && isFinite(audioBuffer.duration) && audioBuffer.duration > 0) {
+          return { duration: audioBuffer.duration, buffer: audioBuffer };
+        }
+      }
+    } catch (e) {
+      console.warn('decodeAudioBlob AudioContext fallback:', e && e.message);
+    }
+
+    // Fallback 1: deterministic header/frame parser (exact for both WAV and MP3!)
+    const parsedDur = ab ? computeDurationFromAudioBufferBytes(ab, blob.type) : 0;
+    if (parsedDur > 0) return { duration: parsedDur, buffer: null };
+
+    // Fallback 2: lightweight HTMLAudioElement metadata probe
+    const elDur = await probeAudioElementDuration(blob);
+    if (elDur > 0) return { duration: elDur, buffer: null };
+
+    // Fallback 3: proportional estimate from text length (never hardcoded 3.0s)
+    const estDur = fallbackTextLen > 0 ? Math.max(0.5, fallbackTextLen / 13.5) : 3.0;
+    return { duration: estDur, buffer: null };
   }
 
   function extractPeaksFromAudioBuffer(audioBuffer, barCount = 56) {
@@ -3898,54 +4687,57 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
   }
 
-  // --- Smart Progressive Ramp Clause Splitter for Instant Sub-Second TTFA & Gapless Streaming ---
-  function segmentTextIntoChunks(text, targetLen = 600) {
+  // --- Provider-Aware Progressive Ramp Clause Splitter ---
+  function segmentTextIntoChunks(text, targetLen = 500) {
     const trimmed = text.trim();
     if (!trimmed) return [];
 
-    // Groq Orpheus free tier enforces strict 200 char limit per request
-    const isGroq = state.model && (state.model.includes('orpheus') || state.model.includes('groq'));
+    const modelLower = (state.model || '').toLowerCase();
+    const isGroq = modelLower.includes('orpheus') || modelLower.includes('groq');
+    const isDeepgram = !isGroq && (modelLower.includes('deepgram') || modelLower.includes('flux'));
+    const isGemini = modelLower.includes('gemini') || modelLower.includes('google');
+
+    // Provider-calibrated chunk targets prevent edge/upstream timeouts on long scripts
+    // while keeping alignment chunks concise (~15-35s) for rock-solid word sync.
     if (isGroq) {
       targetLen = 160;
+    } else if (isDeepgram) {
+      // Deepgram Flux V2 slows down past 400 chars (~22s at 400ch, timeout >30s at 800ch)
+      targetLen = 360;
+    } else if (isGemini) {
+      targetLen = 360;
+    } else if (trimmed.length > 18000) {
+      targetLen = 650;
     } else {
-      // Adaptive chunking based on script volume: prevents HTTP request explosion
-      if (trimmed.length > 6000) {
-        targetLen = 1200;
-      } else if (trimmed.length > 2000) {
-        targetLen = 800;
-      } else {
-        targetLen = 600;
-      }
+      targetLen = 500;
     }
 
     let chunk0 = '';
     let restText = trimmed;
 
-    // 1. Launchpad Micro-Chunk: isolate first brief clause for <800ms TTFA
+    // 1. Launchpad Micro-Chunk: isolate first brief clause for instant TTFA
     const firstSentenceMatch = trimmed.match(/^([^.!?\n]+[.!?\n]+)/);
-    if (firstSentenceMatch && firstSentenceMatch[1].trim().length <= (isGroq ? 40 : 55)) {
+    if (firstSentenceMatch && firstSentenceMatch[1].trim().length <= (isGroq ? 40 : 60)) {
       chunk0 = firstSentenceMatch[1].trim();
       restText = trimmed.slice(firstSentenceMatch[0].length).trim();
     } else {
-      // Look for early clause boundary (, ; : — -- - ) within the first 14 to 70 chars
       const earlySub = trimmed.slice(0, 80);
       const clauseMatch = earlySub.match(/^([^,;:—–\n]+[,;:—–])\s*/);
       if (clauseMatch && clauseMatch[1].trim().length >= 14 && clauseMatch[1].trim().length <= (isGroq ? 55 : 65)) {
         chunk0 = clauseMatch[1].trim();
         restText = trimmed.slice(clauseMatch[0].length).trim();
       } else {
-        // Fallback: natural word boundary around 28-48 chars
         const words = trimmed.split(/\s+/);
         if (words.length > 4) {
           let acc = '';
           let wordIdx = 0;
           for (let w of words) {
-            if ((acc + ' ' + w).trim().length > (isGroq ? 35 : 48) && acc.length >= 20) {
+            if ((acc + ' ' + w).trim().length > (isGroq ? 35 : 52) && acc.length >= 20) {
               break;
             }
             acc = (acc + ' ' + w).trim();
             wordIdx++;
-            if (wordIdx >= 8) break;
+            if (wordIdx >= 9) break;
           }
           chunk0 = acc;
           restText = words.slice(wordIdx).join(' ').trim();
@@ -3960,28 +4752,44 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     const chunks = [chunk0];
     if (!restText) return chunks.filter(c => c && c.trim().length > 0);
 
-    // 2. Progressive Ramp Table:
-    // Chunk 0: 40-55 chars (Instant Launchpad: TTFA < 800ms, plays ~2.5s)
-    // Chunk 1: 160-220 chars (Bridge Ramp: synthesizes in ~1s, arrives before Chunk 0 finishes!)
-    // Chunk 2: 350-450 chars (Expansion Ramp: synthesizes in ~1.8s, arrives while Chunk 1 plays)
-    // Chunk 3+: Steady-State targetLen (Cruising: arrives with 20s+ buffer cushion)
+    // 2. Progressive Ramp Table
     function getTargetLength(chunkIdx) {
       if (isGroq) return chunkIdx <= 1 ? 120 : 160;
-      if (chunkIdx === 1) return 190;
-      if (chunkIdx === 2) return 420;
+      if (chunkIdx === 1) return Math.min(targetLen, 190);
+      if (chunkIdx === 2) return Math.min(targetLen, 360);
       return targetLen;
     }
 
-    // 3. Segment remaining text into natural sentences/clauses
+    // 3. Segment remaining text into natural sentences/clauses with word-boundary safety wrap
     const sentenceRegex = /[^.!?\n]+(?:[.!?\n]+|$)/g;
     const rawSentences = (restText.match(sentenceRegex) || [restText])
       .map(s => s.trim())
       .filter(Boolean);
 
+    function hardWrapByWords(str, maxLen) {
+      if (str.length <= maxLen) return [str];
+      const words = str.split(/\s+/).filter(Boolean);
+      const out = [];
+      let buf = '';
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (!buf) {
+          buf = w;
+        } else if (buf.length + 1 + w.length <= maxLen) {
+          buf += ' ' + w;
+        } else {
+          out.push(buf);
+          buf = w;
+        }
+      }
+      if (buf) out.push(buf);
+      return out.length ? out : [str];
+    }
+
     function splitLongSentence(sentence, maxLen) {
       if (sentence.length <= maxLen) return [sentence];
       const subParts = sentence.split(/([,;:—–]\s+)/);
-      const results = [];
+      const clauseResults = [];
       let curSub = '';
       for (let part of subParts) {
         if (!curSub) {
@@ -3989,12 +4797,20 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         } else if ((curSub + part).length <= maxLen) {
           curSub += part;
         } else {
-          if (curSub.trim()) results.push(curSub.trim().replace(/^[,;:—–\s]+/, ''));
+          if (curSub.trim()) clauseResults.push(curSub.trim().replace(/^[,;:—–\s]+/, ''));
           curSub = part;
         }
       }
-      if (curSub && curSub.trim()) results.push(curSub.trim().replace(/^[,;:—–\s]+/, ''));
-      return results.length > 0 ? results : [sentence];
+      if (curSub && curSub.trim()) clauseResults.push(curSub.trim().replace(/^[,;:—–\s]+/, ''));
+      const finalResults = [];
+      for (let piece of (clauseResults.length ? clauseResults : [sentence])) {
+        if (piece.length > maxLen) {
+          finalResults.push(...hardWrapByWords(piece, maxLen));
+        } else if (piece) {
+          finalResults.push(piece);
+        }
+      }
+      return finalResults.length > 0 ? finalResults : [sentence];
     }
 
     let cur = '';
@@ -4074,16 +4890,22 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       return;
     }
 
-    let offsetSum = 0;
-    for (let k = 0; k < idx; k++) offsetSum += (q.chunks[k] && q.chunks[k].duration) || 0;
     q.currentIndex = idx;
-    q.currentChunkOffset = offsetSum;
+    q.currentChunkOffset = chunkOffset(idx);
     q.waitingForChunk = -1;
+    q.waitingSince = 0;
 
     if (audio.src !== item.url) {
+      audio.defaultPlaybackRate = state.speed;
       audio.src = item.url;
       audio.currentTime = 0;
+    } else if (audio.ended || (isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - 0.08)) {
+      if (idx + 1 < q.totalExpected) {
+        return playQueueIndex(idx + 1, 'watchdog-advance', 0);
+      }
+      try { audio.currentTime = 0; } catch (_) {}
     }
+    audio.defaultPlaybackRate = state.speed;
     audio.playbackRate = state.speed;
     audio.preservesPitch = true;
     playAudioSafe(audio, reason || 'resume');
@@ -4107,11 +4929,34 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
       if (!state.isPlaying) { state.frozenTicks = 0; return; }
 
-      // Only treat a pause as legitimate while the awaited segment is genuinely
-      // missing. A stale flag used to switch recovery off for good.
+      // While awaiting an unbuffered chunk, allow up to 18s before kicking a recovery retry
       if (q && q.waitingForChunk >= 0) {
         const awaited = q.chunks ? q.chunks[q.waitingForChunk] : null;
-        if (!awaited || !awaited.url) { state.frozenTicks = 0; return; }
+        if (!awaited || !awaited.url) {
+          const waitedMs = q.waitingSince ? (Date.now() - q.waitingSince) : 0;
+          if (waitedMs > 18000) {
+            const stuckIdx = q.waitingForChunk;
+            q.waitingForChunk = -1;
+            q.waitingSince = 0;
+            diag('WATCHDOG', 'stuck waiting on #' + stuckIdx + ' -> retrying');
+            playQueueIndex(stuckIdx, 'watchdog-wait-retry', 0);
+          } else {
+            state.frozenTicks = 0;
+          }
+          return;
+        }
+      }
+
+      // If an HTMLAudioElement reached ended without advancing (Android WebView focus/sleep quirk)
+      if (audio.ended && q && q.isPlayingQueue && !q.finished && !state.userPaused) {
+        let nextIdx = (q.currentIndex || 0) + 1;
+        while (nextIdx < q.totalExpected && q.chunks[nextIdx] && q.chunks[nextIdx].skipped) nextIdx++;
+        if (nextIdx < q.totalExpected) {
+          state.frozenTicks = 0;
+          diag('WATCHDOG', 'missed ended advance -> #' + nextIdx);
+          playQueueIndex(nextIdx, 'watchdog-ended', 0);
+          return;
+        }
       }
 
       if (audio.paused) {
@@ -4160,48 +5005,123 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     });
   }
 
-  // Durations come back out of order (two requests in flight), so an offset must
-  // always be derived by walking the queue in script order. Accumulating on
-  // arrival used to put chunk 1 before chunk 0 and mis-time every word.
+  function getObservedCharsPerSec() {
+    const q = state.playbackQueue;
+    if (!q || !Array.isArray(q.chunks) || !Array.isArray(q.texts)) return 13.5;
+    let totalChars = 0;
+    let totalSecs = 0;
+    for (let i = 0; i < q.totalExpected; i++) {
+      const c = q.chunks[i];
+      if (c && !c.skipped && typeof c.duration === 'number' && isFinite(c.duration) && c.duration > 0.25 && q.texts[i]) {
+        totalChars += q.texts[i].length;
+        totalSecs += c.duration;
+      }
+    }
+    if (totalSecs >= 1.5 && totalChars > 0) {
+      const rate = totalChars / totalSecs;
+      // Allow fast mock rates (e.g. test harness) while bounding normal speech smoothly
+      return Math.max(6, Math.min(800, rate));
+    }
+    return 13.5;
+  }
+
+  function chunkDuration(idx) {
+    const q = state.playbackQueue;
+    if (!q || idx < 0 || idx >= q.totalExpected) return 0;
+    const c = q.chunks && q.chunks[idx];
+    if (c && typeof c.duration === 'number' && isFinite(c.duration) && c.duration > 0) {
+      return c.duration;
+    }
+    if (q.estimatedDurations && typeof q.estimatedDurations[idx] === 'number' && q.estimatedDurations[idx] > 0) {
+      return q.estimatedDurations[idx];
+    }
+    const txt = q.texts && q.texts[idx];
+    return txt ? Math.max(0.4, txt.length / getObservedCharsPerSec()) : 0.5;
+  }
+
+  // Unified strictly-monotonic timeline recomputation:
+  // - Uses actual decoded durations for every buffered/played chunk
+  // - Fits unaligned chunks proportionally with prosody weights to their REAL duration
+  // - Estimates remaining unbuffered chunks using observed speech rate so the full
+  //   control bar covers 100% of the script and binary search NEVER sees unsorted times!
   function recomputeChunkOffsets() {
     const q = state.playbackQueue;
     if (!q || !Array.isArray(q.chunks)) return 0;
+    const cps = getObservedCharsPerSec();
+    if (!Array.isArray(q.offsets) || q.offsets.length !== q.totalExpected) {
+      q.offsets = new Array(q.totalExpected).fill(0);
+    }
+    if (!Array.isArray(q.estimatedDurations) || q.estimatedDurations.length !== q.totalExpected) {
+      q.estimatedDurations = new Array(q.totalExpected).fill(0);
+    }
+
     let acc = 0;
+    let bufferedAcc = 0;
+    let contiguousBuffered = true;
     for (let i = 0; i < q.totalExpected; i++) {
       const c = q.chunks[i];
-      if (c && typeof c.duration === 'number' && isFinite(c.duration)) {
-        c.offset = acc;
-        const sent = state.timelineSentences && state.timelineSentences[i];
-        if (sent && sent.aligned && Array.isArray(sent.words)) {
-          sent.globalStart = acc;
-          sent.globalEnd = acc + (sent.duration || c.duration);
-          for (let j = 0; j < sent.words.length; j++) {
-            const w = sent.words[j];
-            if (typeof w.localStart === 'number') {
-              w.globalStart = parseFloat((acc + w.localStart).toFixed(2));
-              w.globalEnd = parseFloat((acc + w.localEnd).toFixed(2));
-              if (w.element) {
-                w.element.setAttribute('data-start', w.globalStart);
-                w.element.setAttribute('data-end', w.globalEnd);
-                w.element.title = `▶ Jump to ${fmtTime(w.globalStart)}`;
-              }
-            }
+      const hasReal = !!(c && typeof c.duration === 'number' && isFinite(c.duration) && c.duration > 0);
+      const dur = hasReal
+        ? c.duration
+        : Math.max(0.4, ((q.texts && q.texts[i] ? q.texts[i].length : 50) / cps));
+
+      q.offsets[i] = acc;
+      q.estimatedDurations[i] = dur;
+      if (c) c.offset = acc;
+      if (hasReal) {
+        if (contiguousBuffered) bufferedAcc += dur;
+      } else {
+        contiguousBuffered = false;
+      }
+
+      const sent = state.timelineSentences && state.timelineSentences[i];
+      if (sent && Array.isArray(sent.words)) {
+        sent.globalStart = acc;
+        sent.globalEnd = acc + dur;
+        sent.duration = dur;
+        if (sent.element) sent.element.setAttribute('data-start', acc.toFixed(2));
+
+        if (!sent.aligned) {
+          fitSentenceWordsToDuration(sent, dur);
+        }
+
+        let prevGlobal = acc;
+        for (let j = 0; j < sent.words.length; j++) {
+          const w = sent.words[j];
+          const ls = (typeof w.localStart === 'number' && isFinite(w.localStart)) ? Math.max(0, Math.min(dur, w.localStart)) : 0;
+          const le = (typeof w.localEnd === 'number' && isFinite(w.localEnd)) ? Math.max(ls, Math.min(dur, w.localEnd)) : ls;
+          const gs = Math.max(prevGlobal, acc + ls);
+          const ge = Math.max(gs, acc + le);
+          prevGlobal = gs;
+          w.globalStart = parseFloat(gs.toFixed(2));
+          w.globalEnd = parseFloat(ge.toFixed(2));
+          if (w.element) {
+            w.element.setAttribute('data-start', w.globalStart);
+            w.element.setAttribute('data-end', w.globalEnd);
+            w.element.title = `▶ Jump to ${fmtTime(w.globalStart)}`;
           }
         }
-        acc += c.duration;
       }
+      acc += dur;
     }
+
     state.continuousDuration = acc;
+    state.bufferedDuration = bufferedAcc;
+    if (typeof q.currentIndex === 'number' && q.currentIndex >= 0 && q.currentIndex < q.totalExpected) {
+      q.currentChunkOffset = q.offsets[q.currentIndex] || 0;
+    }
     return acc;
   }
 
   function chunkOffset(idx) {
     const q = state.playbackQueue;
     if (!q || !Array.isArray(q.chunks)) return 0;
+    if (Array.isArray(q.offsets) && idx >= 0 && idx < q.offsets.length) {
+      return q.offsets[idx] || 0;
+    }
     let acc = 0;
     for (let i = 0; i < idx && i < q.totalExpected; i++) {
-      const d = q.chunks[i] && q.chunks[i].duration;
-      if (typeof d === 'number' && isFinite(d)) acc += d;
+      acc += chunkDuration(i);
     }
     return acc;
   }
@@ -4211,9 +5131,20 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     return !!(q && Array.isArray(q.chunks) && q.chunks.some(c => c && c.url));
   }
 
+  function getBufferedAudioBytes() {
+    const q = state.playbackQueue;
+    if (!q || !Array.isArray(q.chunks)) return 0;
+    let total = 0;
+    for (let i = 0; i < q.chunks.length; i++) {
+      const c = q.chunks[i];
+      if (c && c.blob && c.blob.size) total += c.blob.size;
+    }
+    return total;
+  }
+
   // Play one specific segment, waiting for it (or rebuilding it) instead of
   // dropping playback when a slot is late or was evicted from memory.
-  async function playQueueIndex(idx, reason, startAt = 0) {
+  async function playQueueIndex(idx, reason, startAt = 0, localRatio = -1) {
     const q = state.playbackQueue;
     const audio = state.audioElement;
     if (!q || !audio || idx < 0 || idx >= q.totalExpected) return false;
@@ -4229,12 +5160,16 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     let item = q.chunks[idx];
     if (!item || !item.url) {
       q.waitingForChunk = idx;
+      q.waitingSince = Date.now();
       if (el.ribbonSegmentsBadge) {
         el.ribbonSegmentsBadge.textContent = `Buffering section ${idx + 1} of ${q.totalExpected}…`;
       }
       try { item = await ensurePlayableChunk(idx); } catch (err) { item = null; }
       q.waitingForChunk = -1;
+      q.waitingSince = 0;
     }
+
+    if (q.playToken !== token) return false;
 
     if (!item || !item.url) {
       diag('QUEUE', '#' + idx + ' unavailable');
@@ -4242,25 +5177,47 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       return false;
     }
 
-    if (q.playToken !== token) return false;
+    recomputeChunkOffsets();
+    q.currentChunkOffset = chunkOffset(idx);
 
     releasePlayedChunks(idx);
     if (q.pump) q.pump();
 
-    if (audio.src !== item.url) audio.src = item.url;
+    const itemDur = (typeof item.duration === 'number' && isFinite(item.duration) && item.duration > 0) ? item.duration : 0;
+    let targetStart = startAt;
+    if (targetStart < 0 && localRatio >= 0 && itemDur > 0) {
+      targetStart = localRatio * itemDur;
+    }
+    if (!isFinite(targetStart) || targetStart < 0) targetStart = 0;
+    if (itemDur > 0) targetStart = Math.min(targetStart, Math.max(0, itemDur - 0.05));
+
+    const srcChanged = audio.src !== item.url;
+    audio.defaultPlaybackRate = state.speed;
+    if (srcChanged) {
+      audio.src = item.url;
+    }
     audio.playbackRate = state.speed;
     audio.preservesPitch = true;
-    if (startAt > 0) {
-      const cap = typeof item.duration === 'number' && item.duration > 0 ? Math.max(0, item.duration - 0.05) : startAt;
-      const target = Math.min(startAt, cap);
-      const applySeek = () => { try { audio.currentTime = target; } catch (_) {} };
-      if (audio.readyState >= 1) applySeek();
-      else audio.addEventListener('loadedmetadata', applySeek, { once: true });
+
+    const applySeekAndRate = () => {
+      if (audio.src !== item.url) return;
+      audio.defaultPlaybackRate = state.speed;
+      audio.playbackRate = state.speed;
+      audio.preservesPitch = true;
+      try { audio.currentTime = targetStart; } catch (_) {}
+    };
+
+    if (srcChanged || audio.readyState < 1) {
+      if (targetStart > 0) {
+        audio.addEventListener('loadedmetadata', applySeekAndRate, { once: true });
+      }
     } else {
-      audio.currentTime = 0;
+      applySeekAndRate();
     }
+
     state.currentUrl = item.url;
-    state.duration = item.duration || state.duration;
+    state.duration = itemDur || state.duration;
+    updateMediaSessionMetadata();
 
     if (state.userPaused) {
       state.isPlaying = false;
@@ -4289,21 +5246,30 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     q.currentIndex = 0;
     q.currentChunkOffset = 0;
     q.waitingForChunk = -1;
+    q.waitingSince = 0;
     if (q.pump) q.pump();
     const ok = await playQueueIndex(0, reason || 'restart', 0);
     if (!ok) showToast('Could not restart this script — press Generate to rebuild it', 'error', 4200);
     return ok;
   }
 
-  // Once a segment has been heard, drop its audio so an hour-long script does
-  // not keep hundreds of megabytes of WAV alive in the WebView.
+  // Evict large played WAV chunks so hour-long uncompressed scripts never OOM the WebView.
+  // Compact MP3 chunks (~180-450 KB) stay in memory unless total audio grows huge,
+  // enabling a clean single Xing-indexed master MP3 for instant seek and background play.
   function releasePlayedChunks(currentIdx) {
     diag('MEM', 'releasing before #' + currentIdx);
     const q = state.playbackQueue;
-    if (!q || !q.chunks || q.totalExpected <= 8) return;
+    if (!q || !q.chunks || q.totalExpected <= 8 || q.packingMaster) return;
+    const totalBytes = getBufferedAudioBytes();
     for (let i = 0; i < currentIdx - 1; i++) {
       const c = q.chunks[i];
-      if (c && c.url && c.blob && c.blob.size > 512 * 1024) {
+      if (!c || !c.url || !c.blob) continue;
+      const isWav = /wav|pcm/i.test(c.blob.type || '');
+      const wavEvictFloor = q.totalExpected > 16 ? 64 * 1024 : 128 * 1024;
+      const shouldEvict = (isWav && c.blob.size > wavEvictFloor) ||
+                          (c.blob.size > 2 * 1024 * 1024) ||
+                          (totalBytes > 32 * 1024 * 1024 && c.blob.size > 256 * 1024);
+      if (shouldEvict) {
         try { URL.revokeObjectURL(c.url); } catch (_) {}
         c.url = null;
         c.blob = null;
@@ -4312,9 +5278,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
   }
 
-  // Rebuild one segment from its source text (used after eviction, or when the
-  // media element wedges and needs a fresh source).
-  async function ensurePlayableChunk(idx) {
+  // Rebuild one segment from its source text (used after eviction, on-demand scrub/click,
+  // or when the media element hits an error and needs a fresh source).
+  async function ensurePlayableChunk(idx, { skipAlign = false, skipRecompute = false } = {}) {
     const q = state.playbackQueue;
     if (!q || !q.chunks) return null;
     const existing = q.chunks[idx];
@@ -4333,23 +5299,30 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
     const signal = state.currentAbortController ? state.currentAbortController.signal : undefined;
     const blob = await fetchTtsChunk(text, signal);
-    const decoded = await decodeAudioBlob(blob);
+    const decoded = await decodeAudioBlob(blob, text.length);
     const item = existing || {};
     item.blob = blob;
     item.url = URL.createObjectURL(blob);
-    item.duration = decoded.duration || item.duration || 3;
+    item.duration = decoded.duration || item.duration || Math.max(0.5, text.length / 13.5);
     item.skipped = false;
     item.evicted = false;
     q.chunks[idx] = item;
-    recomputeChunkOffsets();
+    if (!skipRecompute) recomputeChunkOffsets();
 
-    // Segments fetched on demand (a jump, a resume, a download packing run) must
-    // still count towards completion, or the run never finalizes and the UI sits
-    // on "Streaming 7/8" forever with Generate disabled.
+    // Queue alignment for on-demand fetched chunks too if not already aligned
+    if (!skipAlign) {
+      const sent = state.timelineSentences && state.timelineSentences[idx];
+      if (sent && !sent.aligned) {
+        enqueueAlignment(() => alignChunkWithWhisper(blob, text, chunkOffset(idx), idx, signal));
+      }
+    }
+
+    // Segments fetched on demand must still count towards completion
     if (!item.counted) {
       item.counted = true;
       q.completedChunksCount = (q.completedChunksCount || 0) + 1;
-      updateGenProgress(q.completedChunksCount, q.totalExpected, 'Buffered');
+      updateGenProgress(q.completedChunksCount, q.totalExpected,
+        q.completedChunksCount >= q.totalExpected ? 'Buffered' : 'Streaming speech');
       if (q.completedChunksCount >= q.totalExpected && typeof q.finalize === 'function') q.finalize();
     }
     return item;
@@ -4414,12 +5387,42 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     if (el.genProgress) el.genProgress.classList.remove('is-active');
   }
 
-  async function fetchTtsChunk(chunkText, signal) {
+  function splitChunkInHalf(text) {
+    const clean = String(text || '').trim();
+    if (clean.length < 180) return null;
+    const mid = Math.floor(clean.length / 2);
+    // Prefer sentence boundary near midpoint, then clause boundary, then whitespace
+    const searchWindow = clean.slice(Math.floor(mid * 0.55), Math.min(clean.length, Math.floor(mid * 1.45)));
+    const baseOff = Math.floor(mid * 0.55);
+    let splitPos = -1;
+    const sentBreak = searchWindow.search(/[.!?]\s+/);
+    if (sentBreak !== -1) {
+      splitPos = baseOff + sentBreak + 1;
+    } else {
+      const clauseBreak = searchWindow.search(/[,;:—–]\s+/);
+      if (clauseBreak !== -1) {
+        splitPos = baseOff + clauseBreak + 1;
+      } else {
+        const spaceRight = clean.indexOf(' ', mid);
+        const spaceLeft = clean.lastIndexOf(' ', mid);
+        if (spaceRight !== -1 && spaceRight < clean.length - 20) splitPos = spaceRight;
+        else if (spaceLeft > 20) splitPos = spaceLeft;
+      }
+    }
+    if (splitPos <= 20 || splitPos >= clean.length - 20) return null;
+    const a = clean.slice(0, splitPos).trim();
+    const b = clean.slice(splitPos).trim();
+    return (a && b) ? [a, b] : null;
+  }
+
+  async function fetchTtsChunk(chunkText, signal, depth = 0) {
     const payload = {
       text: chunkText,
       model: state.model,
       voice: state.voice,
-      speed: state.speed,
+      // Keep server synthesis at 1.0x so HTML5 playbackRate handles speed dynamically
+      // across all engines without double-speeding providers like Fish S3 Pro.
+      speed: 1.0,
       openrouter_key: state.customOpenRouterKey || null,
       deepgram_key: state.customDeepgramKey || null,
       mistral_key: state.customMistralKey || null,
@@ -4432,49 +5435,45 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     };
 
     const headers = { 'Content-Type': 'application/json' };
-    if (state.customDeepgramKey) {
-      headers['X-Deepgram-Key'] = state.customDeepgramKey;
-    }
-    if (state.customMistralKey) {
-      headers['X-Mistral-Key'] = state.customMistralKey;
-    }
-    if (state.customElevenLabsKey) {
-      headers['X-ElevenLabs-Key'] = state.customElevenLabsKey;
-    }
-    if (state.customGeminiKey) {
-      headers['X-Gemini-Key'] = state.customGeminiKey;
-    }
-    if (state.customCartesiaKey) {
-      headers['X-Cartesia-Key'] = state.customCartesiaKey;
-    }
-    if (state.customGroqKey) {
-      headers['X-Groq-Key'] = state.customGroqKey;
-    }
-    if (state.customCfToken) {
-      headers['X-Cloudflare-Token'] = state.customCfToken;
-    }
-    if (state.customCfAccount) {
-      headers['X-Cloudflare-Account'] = state.customCfAccount;
-    }
-    if (state.customOpenRouterKey) {
-      headers['X-OpenRouter-Key'] = state.customOpenRouterKey;
-    }
+    if (state.customDeepgramKey) headers['X-Deepgram-Key'] = state.customDeepgramKey;
+    if (state.customMistralKey) headers['X-Mistral-Key'] = state.customMistralKey;
+    if (state.customElevenLabsKey) headers['X-ElevenLabs-Key'] = state.customElevenLabsKey;
+    if (state.customGeminiKey) headers['X-Gemini-Key'] = state.customGeminiKey;
+    if (state.customCartesiaKey) headers['X-Cartesia-Key'] = state.customCartesiaKey;
+    if (state.customGroqKey) headers['X-Groq-Key'] = state.customGroqKey;
+    if (state.customCfToken) headers['X-Cloudflare-Token'] = state.customCfToken;
+    if (state.customCfAccount) headers['X-Cloudflare-Account'] = state.customCfAccount;
+    if (state.customOpenRouterKey) headers['X-OpenRouter-Key'] = state.customOpenRouterKey;
 
-    const retryDelays = [500, 1000, 2000, 4000];
+    const retryDelays = [500, 1100, 2200, 3800];
+    const ATTEMPT_TIMEOUT_MS = 28000;
     let lastError = null;
+    let shouldTrySplit = false;
 
     for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
       if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      const attemptAc = new AbortController();
+      let timedOut = false;
+      const onParentAbort = () => attemptAc.abort();
+      if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        attemptAc.abort();
+      }, ATTEMPT_TIMEOUT_MS);
+
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers,
           body: JSON.stringify(payload),
-          signal
+          signal: attemptAc.signal
         });
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({ detail: res.statusText }));
+          if (res.status === 413 || res.status === 502 || res.status === 503 || res.status === 504 || res.status === 524) {
+            shouldTrySplit = true;
+          }
           if ((res.status === 429 || res.status >= 500) && attempt < retryDelays.length) {
             console.warn(`[TTS Retry] Attempt ${attempt + 1} hit HTTP ${res.status}. Retrying in ${retryDelays[attempt]}ms...`);
             await new Promise(r => setTimeout(r, retryDelays[attempt]));
@@ -4485,14 +5484,44 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
 
         const contentType = res.headers.get('Content-Type') || 'audio/wav';
         const blob = await res.blob();
+        if (!blob || blob.size < 64) {
+          throw new Error('Empty audio payload returned');
+        }
         return new Blob([blob], { type: contentType.split(';')[0].trim() });
       } catch (err) {
-        if (err.name === 'AbortError' || (signal && signal.aborted)) throw err;
-        lastError = err;
+        if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (timedOut) {
+          shouldTrySplit = true;
+          lastError = new Error(`Synthesis timed out after ${Math.round(ATTEMPT_TIMEOUT_MS / 1000)}s`);
+        } else {
+          lastError = err;
+        }
+        // If a large chunk timed out twice, split immediately rather than burning 2+ minutes
+        if (timedOut && depth === 0 && chunkText.length > 240 && attempt >= 1) {
+          break;
+        }
         if (attempt < retryDelays.length) {
-          console.warn(`[TTS Network Retry] Attempt ${attempt + 1} error: ${err.message}. Retrying in ${retryDelays[attempt]}ms...`);
+          console.warn(`[TTS Network Retry] Attempt ${attempt + 1} error: ${lastError.message}. Retrying in ${retryDelays[attempt]}ms...`);
           await new Promise(r => setTimeout(r, retryDelays[attempt]));
         }
+      } finally {
+        clearTimeout(timeoutId);
+        if (signal) signal.removeEventListener('abort', onParentAbort);
+      }
+    }
+
+    // Automatic sub-chunk split rescue: if a long chunk timed out or hit gateway limits,
+    // synthesize its two halves and seamlessly stitch them into one audio blob.
+    if (shouldTrySplit && depth < 2 && chunkText.length > 220) {
+      const halves = splitChunkInHalf(chunkText);
+      if (halves) {
+        diag('TTS', `splitting failed ${chunkText.length}ch chunk into ${halves[0].length}+${halves[1].length}ch`);
+        const [blobA, blobB] = await Promise.all([
+          fetchTtsChunk(halves[0], signal, depth + 1),
+          fetchTtsChunk(halves[1], signal, depth + 1)
+        ]);
+        const merged = await combineAudioBlobs([blobA, blobB]);
+        if (merged) return merged;
       }
     }
 
@@ -4584,23 +5613,28 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     };
 
     state.continuousDuration = 0;
+    state.bufferedDuration = 0;
     state.continuousMasterBlob = null;
     state.continuousMasterUrl = null;
+    recomputeChunkOffsets();
 
     try {
       let inFlight = 0;
       let nextIndexToFetch = 0;
-      const MAX_CONCURRENT = 2; // Sliding prefetch window
-
-      const PREFETCH_WINDOW = 4; // segments buffered ahead of the playhead
+      const MAX_CONCURRENT = 2; // Bounded parallelism prevents rate-limit spikes
 
       function pumpQueue() {
         if (!state.playbackQueue || signal.aborted || state.playbackQueue.generationId !== currentGenId) return;
-        const windowEnd = state.playbackQueue.currentIndex + PREFETCH_WINDOW;
-        while (inFlight < MAX_CONCURRENT && nextIndexToFetch < totalChunks && nextIndexToFetch < windowEnd) {
+        // Continuously buffer the full script in the background while memory stays under 32 MB;
+        // only engage tight sliding-window backpressure on huge WAV book-length runs.
+        const memBytes = getBufferedAudioBytes();
+        const prefetchWindow = memBytes < 32 * 1024 * 1024 ? 24 : 6;
+        const windowEnd = Math.min(totalChunks, (state.playbackQueue.currentIndex || 0) + prefetchWindow);
+        while (inFlight < MAX_CONCURRENT && nextIndexToFetch < windowEnd) {
           const idx = nextIndexToFetch++;
           const existing = state.playbackQueue.chunks[idx];
-          if (existing && (existing.url || existing.skipped)) continue; // already buffered
+          if (existing && (existing.url || existing.skipped || existing.evicted)) continue;
+          if (state.playbackQueue.inflight && state.playbackQueue.inflight.has(idx)) continue;
           inFlight++;
           const task = fetchAndProcessChunk(idx);
           state.playbackQueue.inflight.set(idx, task);
@@ -4618,8 +5652,8 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           const chunkBlob = await fetchTtsChunk(chunks[idx], signal);
           if (signal.aborted || state.playbackQueue.generationId !== currentGenId) return;
 
-          // Single-pass decode: gets duration, audioBuffer, and peaks without re-decode
-          const { duration, buffer } = await decodeAudioBlob(chunkBlob);
+          // Single-pass decode with header/metadata fallback (never hardcoded 3.0s)
+          const { duration, buffer } = await decodeAudioBlob(chunkBlob, chunks[idx].length);
           if (signal.aborted || state.playbackQueue.generationId !== currentGenId) return;
 
           const chunkUrl = URL.createObjectURL(chunkBlob);
@@ -4671,19 +5705,22 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
             state.waveformPeaks = extractPeaksFromAudioBuffer(buffer);
             drawDockWaveform();
 
-            // Native HTML5 Audio Playback: 100% true pitch preservation, zero low-pitch bugs!
+            // Native HTML5 Audio Playback with pitch preservation
+            state.audioElement.defaultPlaybackRate = state.speed;
             state.audioElement.src = chunkUrl;
             state.audioElement.playbackRate = state.speed;
             state.audioElement.preservesPitch = true;
             state.audioElement.currentTime = 0;
-            state.playbackQueue.currentIndex = 0;
-            state.playbackQueue.currentChunkOffset = 0;
+            state.playbackQueue.currentIndex = idx;
+            state.playbackQueue.currentChunkOffset = chunkOffset(idx);
             state.playbackQueue.isPlayingQueue = totalChunks > 1;
+            updateMediaSessionMetadata();
 
             if (state.autoPlay) {
               playAudioSafe(state.audioElement, 'first chunk');
               state.isPlaying = true;
               el.dockBtnPlay.classList.add('playing');
+              setPlayPauseIcon(true);
               startSyncLoop();
             }
           }
@@ -4692,7 +5729,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           preloadChunkAudio(chunkUrl);
 
           if (el.ribbonSegmentsBadge) {
-            el.ribbonSegmentsBadge.textContent = `${state.playbackQueue.completedChunksCount} of ${totalChunks} Buffered (${state.continuousDuration.toFixed(1)}s)`;
+            el.ribbonSegmentsBadge.textContent = `${state.playbackQueue.completedChunksCount} of ${totalChunks} Buffered (${fmtTime(state.continuousDuration)})`;
           }
 
           // Word-level alignment, queued so long scripts never flood the radio
@@ -4715,6 +5752,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           const shouldAdvanceFromZero = idx === 0 && !state.currentUrl && totalChunks > 1 && state.autoPlay && !state.userPaused;
           if (state.playbackQueue.waitingForChunk === idx || shouldAdvanceFromZero) {
             state.playbackQueue.waitingForChunk = -1;
+            state.playbackQueue.waitingSince = 0;
             let nextIdx = idx + 1;
             while (nextIdx < totalChunks && state.playbackQueue.chunks[nextIdx] && state.playbackQueue.chunks[nextIdx].skipped) {
               nextIdx++;
@@ -4887,11 +5925,53 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
   }
 
+  function updateMediaSessionMetadata() {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      const voiceName = (el.playerLabelVoice && el.playerLabelVoice.textContent) || state.voice || 'Voice Actors';
+      const snippet = (el.textInput && el.textInput.value ? el.textInput.value.trim().slice(0, 72) : 'Speech Playback') || 'Speech Playback';
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: snippet,
+          artist: voiceName,
+          album: 'VoxFlow Studio'
+        });
+      }
+      navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+    } catch (_) {}
+  }
+
+  function setupMediaSessionControls() {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      const ms = navigator.mediaSession;
+      const safeSet = (action, fn) => { try { ms.setActionHandler(action, fn); } catch (_) {} };
+      safeSet('play', () => {
+        if (state.audioElement && state.audioElement.paused && el.dockBtnPlay) el.dockBtnPlay.click();
+      });
+      safeSet('pause', () => {
+        if (state.audioElement && !state.audioElement.paused && el.dockBtnPlay) el.dockBtnPlay.click();
+      });
+      safeSet('seekbackward', (details) => {
+        const cur = (state.playbackQueue && state.playbackQueue.isPlayingQueue ? (state.playbackQueue.currentChunkOffset || 0) : 0) + (state.audioElement.currentTime || 0);
+        seekTimeline(Math.max(0, cur - (details && details.seekOffset || 10)));
+      });
+      safeSet('seekforward', (details) => {
+        const cur = (state.playbackQueue && state.playbackQueue.isPlayingQueue ? (state.playbackQueue.currentChunkOffset || 0) : 0) + (state.audioElement.currentTime || 0);
+        seekTimeline(cur + (details && details.seekOffset || 10));
+      });
+      safeSet('seekto', (details) => {
+        if (details && typeof details.seekTime === 'number') seekTimeline(details.seekTime);
+      });
+    } catch (_) {}
+  }
+
   // --- Dock Audio Player Engine ---
   function setupAudioPlayer() {
     const audio = state.audioElement;
 
     startPlaybackWatchdog();
+    setupMediaSessionControls();
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
@@ -4917,12 +5997,34 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     audio.addEventListener('loadedmetadata', () => {
+      audio.defaultPlaybackRate = state.speed;
+      audio.playbackRate = state.speed;
+      audio.preservesPitch = true;
       state.duration = audio.duration;
       const curTime = (state.playbackQueue && state.playbackQueue.isPlayingQueue ? (state.playbackQueue.currentChunkOffset || 0) : 0) + (audio.currentTime || 0);
       const total = state.continuousDuration || audio.duration || 0;
       updateTimeDisplay(curTime, total);
       drawDockWaveform();
       updateRibbonPlayhead(curTime);
+    });
+
+    audio.addEventListener('error', () => {
+      const code = audio.error ? audio.error.code : 'unknown';
+      diag('AUDIO_ERR', 'code=' + code + ' idx=' + (state.playbackQueue ? state.playbackQueue.currentIndex : -1));
+      const q = state.playbackQueue;
+      if (q && q.isPlayingQueue && !state.userPaused && state.wantsPlayback) {
+        const curIdx = q.currentIndex || 0;
+        const item = q.chunks && q.chunks[curIdx];
+        if (item && !item.errorRetried) {
+          item.errorRetried = true;
+          try { if (item.url) URL.revokeObjectURL(item.url); } catch (_) {}
+          item.url = null;
+          item.blob = null;
+          playQueueIndex(curIdx, 'audio-error-rebuild', 0);
+        } else if (curIdx + 1 < q.totalExpected) {
+          playQueueIndex(curIdx + 1, 'audio-error-skip', 0);
+        }
+      }
     });
 
     audio.addEventListener('timeupdate', () => {
@@ -4933,7 +6035,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       }
 
       const total = state.continuousDuration || audio.duration;
-      const pct = (curTime / total) * 100;
+      const pct = Math.max(0, Math.min(100, (curTime / total) * 100));
       el.dockPlayhead.style.left = `${pct}%`;
       updateTimeDisplay(curTime, total);
       updateRibbonPlayhead(curTime);
@@ -4949,14 +6051,21 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       if (window.__VOX_BRIDGE && typeof window.__VOX_BRIDGE.stopPreview === 'function') {
         window.__VOX_BRIDGE.stopPreview();
       }
+      audio.defaultPlaybackRate = state.speed;
+      audio.playbackRate = state.speed;
+      audio.preservesPitch = true;
       state.isPlaying = true;
       state.wantsPlayback = true;
-      if (state.playbackQueue) state.playbackQueue.waitingForChunk = -1;
+      if (state.playbackQueue) {
+        state.playbackQueue.waitingForChunk = -1;
+        state.playbackQueue.waitingSince = 0;
+      }
       state.frozenTicks = 0;
       el.dockBtnPlay.classList.remove('needs-tap');
       el.dockBtnPlay.classList.add('playing');
       setPlayPauseIcon(true);
       syncOledDeck('PLAYING · ACTIVE');
+      updateMediaSessionMetadata();
       drawDockWaveform();
       startSyncLoop();
     });
@@ -4966,6 +6075,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       el.dockBtnPlay.classList.remove('playing');
       setPlayPauseIcon(false);
       syncOledDeck(state.currentUrl || state.continuousMasterUrl ? 'PAUSED · BUFFER READY' : null);
+      updateMediaSessionMetadata();
       drawDockWaveform();
       stopSyncLoop();
 
@@ -4993,6 +6103,38 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         while (nextIdx < q.totalExpected && q.chunks[nextIdx] && q.chunks[nextIdx].skipped) nextIdx++;
 
         if (nextIdx < q.totalExpected) {
+          // Seamless Master Upgrade: if the full, clean master file is already ready,
+          // hand off once at this natural sentence boundary so the rest of the script
+          // plays as one continuous stream with zero further Android src swaps!
+          if (state.continuousMasterUrl && !state.userPaused) {
+            const handoffOffset = chunkOffset(nextIdx);
+            q.isPlayingQueue = false;
+            q.waitingForChunk = -1;
+            q.waitingSince = 0;
+            q.finished = false;
+            state.currentUrl = state.continuousMasterUrl;
+            audio.defaultPlaybackRate = state.speed;
+            audio.src = state.continuousMasterUrl;
+            audio.playbackRate = state.speed;
+            audio.preservesPitch = true;
+            const applyHandoff = () => {
+              if (audio.src !== state.continuousMasterUrl) return;
+              const dur = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (state.continuousDuration || 0);
+              const target = dur > 0 ? Math.min(handoffOffset, Math.max(0, dur - 0.05)) : handoffOffset;
+              try { audio.currentTime = target; } catch (_) {}
+              audio.defaultPlaybackRate = state.speed;
+              audio.playbackRate = state.speed;
+              audio.preservesPitch = true;
+              playAudioSafe(audio, 'master handoff');
+              state.isPlaying = true;
+              if (el.dockBtnPlay) el.dockBtnPlay.classList.add('playing');
+              setPlayPauseIcon(true);
+              startSyncLoop();
+              diag('HANDOFF', 'switched seamlessly to master @ ' + target.toFixed(2) + 's');
+            };
+            audio.addEventListener('loadedmetadata', applyHandoff, { once: true });
+            return;
+          }
           playQueueIndex(nextIdx, 'queue advance', 0);
           return;
         }
@@ -5000,6 +6142,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
         // Last segment played.
         q.isPlayingQueue = false;
         q.waitingForChunk = -1;
+        q.waitingSince = 0;
         q.finished = true;
         if (state.continuousMasterUrl) {
           state.currentUrl = state.continuousMasterUrl;
@@ -5018,6 +6161,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       updateTimeDisplay(0, state.continuousDuration || state.duration);
       updateRibbonPlayhead(0);
       syncOledDeck('BUFFER COMPLETE');
+      updateMediaSessionMetadata();
       drawDockWaveform();
       stopSyncLoop();
     });
@@ -5046,9 +6190,11 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           if (q) {
             q.isPlayingQueue = false;
             q.waitingForChunk = -1;
+            q.waitingSince = 0;
           }
           state.userPaused = false;
           state.wantsPlayback = true;
+          audio.defaultPlaybackRate = state.speed;
           audio.src = state.continuousMasterUrl;
           state.currentUrl = state.continuousMasterUrl;
           audio.playbackRate = state.speed;
@@ -5056,27 +6202,29 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
           const applyResume = () => {
             if (audio.src !== state.continuousMasterUrl) return;
             if (prevOffset > 0) {
-              const dur = state.continuousDuration || audio.duration || 0;
+              const dur = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (state.continuousDuration || 0);
               const clamped = dur > 0 ? Math.min(prevOffset, Math.max(0, dur - 0.05)) : prevOffset;
               try { audio.currentTime = clamped; } catch (_) {}
             }
+            audio.defaultPlaybackRate = state.speed;
+            audio.playbackRate = state.speed;
+            audio.preservesPitch = true;
             playAudioSafe(audio, 'player');
           };
-          if (audio.readyState >= 1) applyResume();
-          else audio.addEventListener('loadedmetadata', applyResume, { once: true });
+          audio.addEventListener('loadedmetadata', applyResume, { once: true });
           return;
         } else {
           if (state.continuousMasterUrl && audio.src === state.continuousMasterUrl && q && q.isPlayingQueue) {
             q.isPlayingQueue = false;
             q.waitingForChunk = -1;
           }
-          if (audio.ended || audio.currentTime >= (audio.duration || 0) - 0.05) {
-            // A fresh src has no metadata yet; seeking then throws and kills play().
+          if (audio.ended || (isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - 0.05)) {
             try { audio.currentTime = 0; } catch (_) {}
           }
         }
         state.userPaused = false;
         state.wantsPlayback = true;
+        audio.defaultPlaybackRate = state.speed;
         audio.playbackRate = state.speed;
         audio.preservesPitch = true;
         playAudioSafe(audio, 'player');
@@ -5088,15 +6236,45 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       }
     });
 
-    // Waveform Scrubbing (maintains wave, updates position instantly across continuous stream)
-    el.waveformScrubZone.addEventListener('click', (e) => {
-      const total = state.continuousDuration || audio.duration;
-      if (!total) return;
-
-      const rect = el.waveformScrubZone.getBoundingClientRect();
-      const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      seekTimeline(pos * total);
-    });
+    // Waveform Scrubbing (supports both click AND touch/pointer drag on mobile & desktop)
+    {
+      let waveDragging = false;
+      let lastWavePointerUp = 0;
+      const scrubWaveAt = (clientX, commit) => {
+        const total = state.continuousDuration || audio.duration;
+        if (!total) return;
+        const rect = el.waveformScrubZone.getBoundingClientRect();
+        if (!rect.width) return;
+        const pos = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const target = pos * total;
+        if (el.dockPlayhead) el.dockPlayhead.style.left = `${pos * 100}%`;
+        updateTimeDisplay(target, total);
+        updateRibbonPlayhead(target);
+        if (commit) seekTimeline(target);
+      };
+      el.waveformScrubZone.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        waveDragging = true;
+        try { el.waveformScrubZone.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubWaveAt(e.clientX, false);
+      });
+      el.waveformScrubZone.addEventListener('pointermove', (e) => {
+        if (!waveDragging) return;
+        scrubWaveAt(e.clientX, false);
+      });
+      el.waveformScrubZone.addEventListener('pointerup', (e) => {
+        if (!waveDragging) return;
+        waveDragging = false;
+        lastWavePointerUp = Date.now();
+        try { el.waveformScrubZone.releasePointerCapture(e.pointerId); } catch (_) {}
+        scrubWaveAt(e.clientX, true);
+      });
+      el.waveformScrubZone.addEventListener('pointercancel', () => { waveDragging = false; });
+      el.waveformScrubZone.addEventListener('click', (e) => {
+        if (Date.now() - lastWavePointerUp < 350) return;
+        scrubWaveAt(e.clientX, true);
+      });
+    }
 
     // Speed Cycle button
     el.btnPlayerSpeed.addEventListener('click', () => {
@@ -5140,39 +6318,49 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     const q = state.playbackQueue;
     if (!q || !Array.isArray(q.chunks)) return state.currentBlob || null;
 
-    // Long scripts evict played audio on purpose, so re-synthesize the gaps
-    // before packing a download instead of shipping a truncated file.
-    const missing = [];
-    for (let i = 0; i < q.totalExpected; i++) {
-      const c = q.chunks[i];
-      if (!c || !c.blob) missing.push(i);
-    }
-    if (missing.length) {
-      showToast('Packing ' + missing.length + ' segment(s) into one file…', 'info', 3000);
-      for (const idx of missing) {
-        if (!q.texts || !q.texts[idx]) continue;
-        try { await ensurePlayableChunk(idx); } catch (err) { diag('DOWNLOAD', '#' + idx + ' rebuild failed'); }
+    // Pause eviction while packing a download so rebuilt chunks are never re-evicted mid-pack.
+    q.packingMaster = true;
+    try {
+      const missing = [];
+      for (let i = 0; i < q.totalExpected; i++) {
+        const c = q.chunks[i];
+        if (!c || !c.blob) missing.push(i);
       }
-    }
+      if (missing.length) {
+        showToast('Packing ' + missing.length + ' segment(s) into one file…', 'info', 3000);
+        const PACK_CONCURRENCY = 4;
+        for (let i = 0; i < missing.length; i += PACK_CONCURRENCY) {
+          const batch = missing.slice(i, i + PACK_CONCURRENCY);
+          await Promise.all(batch.map(async (idx) => {
+            if (!q.texts || !q.texts[idx]) return;
+            try { await ensurePlayableChunk(idx, { skipAlign: true, skipRecompute: true }); }
+            catch (err) { diag('DOWNLOAD', '#' + idx + ' rebuild failed'); }
+          }));
+        }
+        recomputeChunkOffsets();
+      }
 
-    const blobs = [];
-    for (let i = 0; i < q.totalExpected; i++) {
-      const c = q.chunks[i];
-      if (c && c.blob) blobs.push(c.blob);
-    }
-    if (blobs.length !== q.totalExpected || !blobs.length) {
-      showToast('This script is too long for a single file on this device — generate it in two parts', 'error', 5200);
-      return null;
-    }
-    const totalBytes = blobs.reduce((acc, b) => acc + (b.size || 0), 0);
-    if (totalBytes > 140 * 1024 * 1024) return null;
+      const blobs = [];
+      for (let i = 0; i < q.totalExpected; i++) {
+        const c = q.chunks[i];
+        if (c && c.blob) blobs.push(c.blob);
+      }
+      if (blobs.length !== q.totalExpected || !blobs.length) {
+        showToast('This script is too long for a single file on this device — generate it in two parts', 'error', 5200);
+        return null;
+      }
+      const totalBytes = blobs.reduce((acc, b) => acc + (b.size || 0), 0);
+      if (totalBytes > 140 * 1024 * 1024) return null;
 
-    const master = await combineAudioBlobs(blobs);
-    if (master) {
-      state.continuousMasterBlob = master;
-      state.currentBlob = master;
+      const master = await combineAudioBlobs(blobs);
+      if (master) {
+        state.continuousMasterBlob = master;
+        state.currentBlob = master;
+      }
+      return master;
+    } finally {
+      q.packingMaster = false;
     }
-    return master;
   }
 
   async function downloadCurrentAudio() {
@@ -5269,6 +6457,9 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     }
 
     const currentRatio = Math.max(0, Math.min(1, currentTime / duration));
+    const bufferedRatio = (state.continuousMasterUrl || !state.playbackQueue || state.playbackQueue.completedChunksCount >= state.playbackQueue.totalExpected)
+      ? 1
+      : Math.max(currentRatio, Math.min(1, (state.bufferedDuration || 0) / duration));
 
     if (!state.waveformPeaks || state.waveformPeaks.length === 0) {
       state.waveformPeaks = generateNaturalSpeechPeaks(56);
@@ -5282,6 +6473,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
     for (let i = 0; i < bars; i++) {
       const barRatio = (i + 0.5) / bars;
       const isPlayed = barRatio <= currentRatio;
+      const isBuffered = barRatio <= bufferedRatio;
 
       const peakVal = peaks[i];
       const maxBarH = h - Math.round(8 * dpr);
@@ -5292,7 +6484,7 @@ import { renderVault, replay, download, togglePlayPause, stopVaultPlayback } fro
       const y = (h - bh) / 2;
       const r = barW / 2;
 
-      ctx.fillStyle = isPlayed ? barActiveColor : barBaseColor;
+      ctx.fillStyle = isPlayed ? barActiveColor : (isBuffered ? barBaseColor : 'rgba(255, 255, 255, 0.08)');
 
       ctx.beginPath();
       if (ctx.roundRect) {
